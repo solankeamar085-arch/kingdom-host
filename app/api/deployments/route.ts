@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { inspectPublicGitHubRepository, normalizePublicGitHubUrl } from "@/lib/github-source";
 import { NextResponse } from "next/server";
 
 const ALLOWED_RUNTIMES = ["Node.js", "Python", "Discord.js", "Telegram Bot"] as const;
@@ -25,14 +26,12 @@ export async function POST(request: Request) {
   const name = typeof data.name === "string" ? data.name.trim() : "";
   const runtime = typeof data.runtime === "string" ? data.runtime : "";
   const sourceUrl = typeof data.sourceUrl === "string" ? data.sourceUrl.trim() : "";
+
   let normalizedSourceUrl = "";
   try {
-    const parsed = new URL(sourceUrl);
-    const parts = parsed.pathname.replace(/\\.git$/, "").split("/").filter(Boolean);
-    if (parsed.protocol !== "https:" || parsed.hostname !== "github.com" || parsed.username || parsed.password || parts.length !== 2 || parts.some((part) => !/^[A-Za-z0-9_.-]+$/.test(part))) throw new Error("invalid");
-    normalizedSourceUrl = `https://github.com/${parts[0]}/${parts[1]}`;
-  } catch {
-    return NextResponse.json({ error: "Enter a valid public GitHub repository URL (https://github.com/owner/repository)." }, { status: 400 });
+    normalizedSourceUrl = normalizePublicGitHubUrl(sourceUrl).url;
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Invalid GitHub URL." }, { status: 400 });
   }
 
   if (name.length < 2 || name.length > 40 || !/^[a-zA-Z0-9 _.-]+$/.test(name)) {
@@ -44,6 +43,20 @@ export async function POST(request: Request) {
 
   if (!ALLOWED_RUNTIMES.includes(runtime as (typeof ALLOWED_RUNTIMES)[number])) {
     return NextResponse.json({ error: "Choose a supported runtime from the allowed list." }, { status: 400 });
+  }
+
+  try {
+    const sourceInspection = await inspectPublicGitHubRepository(normalizedSourceUrl);
+    if (runtime === "Discord.js" || runtime === "Node.js" || runtime === "Telegram Bot") {
+      if (!sourceInspection.hasPackageJson) {
+        return NextResponse.json({ error: "This repository has no root package.json. Please choose a compatible Node.js bot/project repository." }, { status: 400 });
+      }
+    }
+    if (runtime === "Python" && !sourceInspection.hasRequirements && !sourceInspection.hasEntryPoint) {
+      return NextResponse.json({ error: "This repository does not appear to contain a root Python requirements file or common entry point." }, { status: 400 });
+    }
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Could not verify public GitHub repository." }, { status: 400 });
   }
 
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
@@ -71,7 +84,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         deployment,
-        message: "GitHub repository saved with your reserved slot. The code is not downloaded, inspected, or run yet.",
+        message: "Public GitHub repository metadata and basic file layout checked; link saved and slot reserved. Code is not downloaded, security-audited, or run yet.",
       },
       { status: 201 },
     );
