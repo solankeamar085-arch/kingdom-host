@@ -5,6 +5,7 @@ import { useState } from "react";
 export default function CreateDeploymentForm() {
   const [name, setName] = useState("");
   const [runtime, setRuntime] = useState("Discord.js");
+  const [sourceUrl, setSourceUrl] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -16,14 +17,14 @@ export default function CreateDeploymentForm() {
       const response = await fetch("/api/deployments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, runtime }),
+        body: JSON.stringify({ name, runtime, sourceUrl }),
       });
       const result = await response.json();
       if (!response.ok) {
         setMessage(result.error || "Could not reserve the deployment slot.");
         return;
       }
-      setMessage("Deployment record created. Refresh the dashboard to see it. Bot runtime is not active yet.");
+      setMessage("GitHub repository saved and slot reserved. Code is not downloaded or running yet. Refresh dashboard to view the record.");
       setName("");
     } catch {
       setMessage("Network error. Please try again.");
@@ -54,7 +55,7 @@ export default function CreateDeploymentForm() {
         {busy ? "Creating record..." : "Reserve Free Deployment Slot"}
       </button>
       {message && <p role="status" style={{ color: "#aab4ce", fontSize: 13 }}>{message}</p>}
-      <p style={{ color: "#7784a3", fontSize: 12 }}>This reserves your database slot only. It does not upload or run bot code yet.</p>
+      <p style={{ color: "#7784a3", fontSize: 12 }}>Only a public GitHub repository URL is saved at this stage. Private repositories, source download, secret scanning and bot execution are not connected yet.</p>
     </form>
   );
 }
