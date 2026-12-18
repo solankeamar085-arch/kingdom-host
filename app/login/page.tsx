@@ -1,4 +1,6 @@
 
+import OAuthButtons from "../components/oauth-buttons";
+
 export default function LoginPage() {
   return (
     <main style={{
@@ -35,6 +37,9 @@ export default function LoginPage() {
           Login to your Kingdom account.
         </p>
 
+        <OAuthButtons />
+
+        <div style={{ color: "#68758e", textAlign: "center", margin: "20px 0" }}>OR LOGIN WITH EMAIL</div>
         <form>
           <label>Email Address</label>
           <input
@@ -73,7 +78,7 @@ export default function LoginPage() {
           fontSize: "12px",
           textAlign: "center"
         }}>
-          Authentication backend is under development.
+          Google/GitHub OAuth is configured in code. Provider credentials are required in Vercel. Email/password login still needs a secure backend and database.
         </p>
       </div>
     </main>
