@@ -21,9 +21,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid deployment details." }, { status: 400 });
   }
 
-  const data = body as { name?: unknown; runtime?: unknown };
+  const data = body as { name?: unknown; runtime?: unknown; sourceUrl?: unknown };
   const name = typeof data.name === "string" ? data.name.trim() : "";
   const runtime = typeof data.runtime === "string" ? data.runtime : "";
+  const sourceUrl = typeof data.sourceUrl === "string" ? data.sourceUrl.trim() : "";
+  let normalizedSourceUrl = "";
+  try {
+    const parsed = new URL(sourceUrl);
+    const parts = parsed.pathname.replace(/\\.git$/, "").split("/").filter(Boolean);
+    if (parsed.protocol !== "https:" || parsed.hostname !== "github.com" || parsed.username || parsed.password || parts.length !== 2 || parts.some((part) => !/^[A-Za-z0-9_.-]+$/.test(part))) throw new Error("invalid");
+    normalizedSourceUrl = `https://github.com/${parts[0]}/${parts[1]}`;
+  } catch {
+    return NextResponse.json({ error: "Enter a valid public GitHub repository URL (https://github.com/owner/repository)." }, { status: 400 });
+  }
 
   if (name.length < 2 || name.length > 40 || !/^[a-zA-Z0-9 _.-]+$/.test(name)) {
     return NextResponse.json(
@@ -60,7 +70,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         deployment,
-        message: "Deployment slot reserved. Runtime execution is not connected yet.",
+        message: "GitHub repository saved with your reserved slot. The code is not downloaded, inspected, or run yet.",
       },
       { status: 201 },
     );
