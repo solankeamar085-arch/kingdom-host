@@ -54,6 +54,7 @@ export async function POST(request: Request) {
         userId: session.user.id,
         name,
         runtime,
+        sourceUrl: normalizedSourceUrl,
         status: "pending",
         expiresAt,
       },
