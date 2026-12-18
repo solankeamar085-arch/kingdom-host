@@ -7,8 +7,10 @@ Fresh project. Original codebase only; no legacy files or UI imported.
 - [x] Clearly marked dashboard preview
 - [x] One deployment slot / 7-day renewal policy concept
 - [ ] Authentication and account verification
-- [ ] PostgreSQL database and migrations
+- [x] PostgreSQL database and Auth.js schema
+- [x] Backend-enforced one-deployment-per-account rule
 - [ ] Backend-enforced one-deployment-per-account rule
+- [x] Authenticated public GitHub repository metadata/file-layout inspection (no code execution)
 - [ ] Actual bot deployment worker and isolated runtime
 - [ ] Console/log streaming and secure file management
 - [ ] Expiry notifications and renewal automation
