@@ -2,12 +2,50 @@
 
 import { useState } from "react";
 
+type Inspection = {
+  owner: string;
+  repository: string;
+  defaultBranch: string;
+  fileCount: number;
+  truncated: boolean;
+  rootFiles: string[];
+  hasPackageJson: boolean;
+  hasRequirements: boolean;
+  hasEntryPoint: boolean;
+};
+
 export default function CreateDeploymentForm() {
   const [name, setName] = useState("");
   const [runtime, setRuntime] = useState("Discord.js");
   const [sourceUrl, setSourceUrl] = useState("");
   const [message, setMessage] = useState("");
+  const [inspection, setInspection] = useState<Inspection | null>(null);
   const [busy, setBusy] = useState(false);
+  const [inspecting, setInspecting] = useState(false);
+
+  async function inspectSource() {
+    setInspecting(true);
+    setMessage("");
+    setInspection(null);
+    try {
+      const response = await fetch("/api/deployments/inspect-source", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sourceUrl }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setMessage(result.error || "Could not inspect this repository.");
+        return;
+      }
+      setInspection(result.inspection);
+      setMessage(result.notice);
+    } catch {
+      setMessage("Network error while checking GitHub. Please try again.");
+    } finally {
+      setInspecting(false);
+    }
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -24,7 +62,7 @@ export default function CreateDeploymentForm() {
         setMessage(result.error || "Could not reserve the deployment slot.");
         return;
       }
-      setMessage("GitHub repository saved and slot reserved. Code is not downloaded or running yet. Refresh dashboard to view the record.");
+      setMessage(result.message || "Repository checked and slot reserved. Refresh dashboard to view the record.");
       setName("");
     } catch {
       setMessage("Network error. Please try again.");
@@ -33,29 +71,49 @@ export default function CreateDeploymentForm() {
     }
   }
 
+  const inputStyle = { display: "block", width: "100%", boxSizing: "border-box" as const, marginTop: 6, padding: 12, borderRadius: 10, border: "1px solid #343b52", background: "#080b14", color: "#f5f7ff" };
+
   return (
     <form onSubmit={submit} style={{ marginTop: 18, display: "grid", gap: 12, maxWidth: 460 }}>
       <label style={{ color: "#aab4ce", fontSize: 14 }}>
         Project name
         <input required minLength={2} maxLength={40} value={name} onChange={(e) => setName(e.target.value)}
-          placeholder="My Discord Bot"
-          style={{ display: "block", width: "100%", boxSizing: "border-box", marginTop: 6, padding: 12, borderRadius: 10, border: "1px solid #343b52", background: "#080b14", color: "#f5f7ff" }} />
+          placeholder="My Discord Bot" style={inputStyle} />
       </label>
       <label style={{ color: "#aab4ce", fontSize: 14 }}>
         Runtime
-        <select value={runtime} onChange={(e) => setRuntime(e.target.value)}
-          style={{ display: "block", width: "100%", boxSizing: "border-box", marginTop: 6, padding: 12, borderRadius: 10, border: "1px solid #343b52", background: "#080b14", color: "#f5f7ff" }}>
+        <select value={runtime} onChange={(e) => { setRuntime(e.target.value); setInspection(null); }} style={inputStyle}>
           <option>Discord.js</option>
           <option>Telegram Bot</option>
           <option>Node.js</option>
           <option>Python</option>
         </select>
       </label>
-      <button disabled={busy} type="submit" style={{ border: 0, borderRadius: 10, padding: "12px 18px", background: busy ? "#343b52" : "#6878f5", color: "#fff", fontWeight: 700 }}>
-        {busy ? "Creating record..." : "Reserve Free Deployment Slot"}
+      <label style={{ color: "#aab4ce", fontSize: 14 }}>
+        Public GitHub repository URL
+        <input required type="url" value={sourceUrl} onChange={(e) => { setSourceUrl(e.target.value); setInspection(null); }}
+          placeholder="https://github.com/owner/repository" style={inputStyle} />
+      </label>
+      <button type="button" disabled={inspecting || busy} onClick={inspectSource}
+        style={{ border: "1px solid #6878f5", borderRadius: 10, padding: "12px 18px", background: "#141b31", color: "#cbd2ff", fontWeight: 700 }}>
+        {inspecting ? "Checking GitHub..." : "Inspect Public Repository"}
+      </button>
+      {inspection && (
+        <div style={{ border: "1px solid #303a55", borderRadius: 10, padding: 14, color: "#aab4ce", fontSize: 13 }}>
+          <strong style={{ color: "#f5f7ff" }}>{inspection.owner}/{inspection.repository}</strong>
+          <p>Default branch: {inspection.defaultBranch}</p>
+          <p>Files found: {inspection.fileCount}{inspection.truncated ? " (GitHub file listing truncated)" : ""}</p>
+          <p>Root package.json: {inspection.hasPackageJson ? "Found" : "Not found"}</p>
+          <p>Python requirements.txt: {inspection.hasRequirements ? "Found" : "Not found"}</p>
+          <p>Common entry file: {inspection.hasEntryPoint ? "Found" : "Not found"}</p>
+          <p style={{ marginBottom: 0 }}>Root files: {inspection.rootFiles.join(", ") || "None listed"}</p>
+        </div>
+      )}
+      <button disabled={busy || inspecting} type="submit" style={{ border: 0, borderRadius: 10, padding: "12px 18px", background: busy ? "#343b52" : "#6878f5", color: "#fff", fontWeight: 700 }}>
+        {busy ? "Verifying and reserving..." : "Reserve Free Deployment Slot"}
       </button>
       {message && <p role="status" style={{ color: "#aab4ce", fontSize: 13 }}>{message}</p>}
-      <p style={{ color: "#7784a3", fontSize: 12 }}>Only a public GitHub repository URL is saved at this stage. Private repositories, source download, secret scanning and bot execution are not connected yet.</p>
+      <p style={{ color: "#7784a3", fontSize: 12 }}>Repository inspection checks public metadata and file names only. It does not download, audit, or run code, and cannot guarantee safety. Actual bot execution is not connected yet.</p>
     </form>
   );
 }
