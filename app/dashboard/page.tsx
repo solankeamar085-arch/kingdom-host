@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
+import CreateDeploymentForm from "./create-deployment-form";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -54,7 +55,7 @@ export default async function DashboardPage() {
           ) : (
             <p style={{ color: "#aab4ce" }}>No deployment record exists for your account yet. Creation UI will be enabled after the hosting runtime and secure source upload flow are ready.</p>
           )}
-          <button disabled style={{ marginTop: 12, border: 0, borderRadius: 10, padding: "12px 18px", background: "#343b52", color: "#aab4ce", fontWeight: 700, cursor: "not-allowed" }}>Create Deployment — Coming Soon</button>
+          <CreateDeploymentForm />
         </section>
       </div>
     </main>
