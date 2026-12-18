@@ -1,3 +1,5 @@
+import OAuthButtons from "../components/oauth-buttons";
+
 export default function RegisterPage() {
   return (
     <main style={{
@@ -14,8 +16,7 @@ export default function RegisterPage() {
         <h1 style={{ marginTop: "28px" }}>Create your Kingdom account.</h1>
         <p style={{ color: "#9aa7c2" }}>Join Kingdom HOST and get started.</p>
 
-        <button type="button" style={oauthButtonStyle}>Continue with Google — Coming Soon</button>
-        <button type="button" style={oauthButtonStyle}>Continue with GitHub — Coming Soon</button>
+        <OAuthButtons />
 
         <div style={{ textAlign: "center", color: "#68758e", margin: "20px 0" }}>OR SIGN UP WITH EMAIL</div>
         <form>
@@ -32,7 +33,7 @@ export default function RegisterPage() {
           Already have an account? <a href="/login" style={{ color: "#a99aff" }}>Login</a>
         </p>
         <p style={{ color: "#68758e", fontSize: "12px", textAlign: "center" }}>
-          Signup and Google/GitHub authentication are UI previews only. Secure authentication backend is not connected yet.
+          Google and GitHub sign-in use Auth.js. OAuth app credentials must be configured in Vercel before sign-in can work. Email/password signup still needs a secure backend and database.
         </p>
       </div>
     </main>
