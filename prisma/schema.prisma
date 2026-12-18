@@ -59,6 +59,7 @@ model Deployment {
   userId    String   @unique
   name      String
   runtime   String
+  sourceUrl String?  @db.VarChar(2048)
   status    String   @default("pending")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
