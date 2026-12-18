@@ -49,11 +49,12 @@ export default async function DashboardPage() {
             <div style={{ border: "1px solid #252d43", borderRadius: 12, padding: 18, marginTop: 16 }}>
               <h3 style={{ margin: "0 0 10px" }}>{deployment.name}</h3>
               <p style={{ color: "#aab4ce", margin: "6px 0" }}>Runtime: {deployment.runtime}</p>
+              {deployment.sourceUrl && <p style={{ color: "#aab4ce", margin: "6px 0" }}>Source: <a href={deployment.sourceUrl} target="_blank" rel="noreferrer" style={{ color: "#8b9cff" }}>{deployment.sourceUrl}</a></p>}
               <p style={{ color: "#aab4ce", margin: "6px 0" }}>Status: {deployment.status}</p>
               <p style={{ color: "#7784a3", fontSize: 13, marginBottom: 0 }}>Slot reserved in database. Actual bot/app execution is not enabled yet.</p>
             </div>
           ) : (
-            <p style={{ color: "#aab4ce" }}>No deployment record exists for your account yet. Creation UI will be enabled after the hosting runtime and secure source upload flow are ready.</p>
+            <p style={{ color: "#aab4ce" }}>No deployment record exists for your account yet. You can save a public GitHub repository and reserve your slot; code execution is not enabled yet.</p>
           )}
           <CreateDeploymentForm />
         </section>
