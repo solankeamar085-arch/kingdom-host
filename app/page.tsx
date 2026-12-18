@@ -17,7 +17,7 @@ export default function Home() {
           <a href="#dashboard">Dashboard</a>
         </div>
 
-        <a href="#dashboard" className="nav-btn">
+        <a href="/register" className="nav-btn">
           Get Started ↗
         </a>
       </nav>
@@ -44,7 +44,7 @@ export default function Home() {
           </p>
 
           <div className="hero-buttons">
-            <a href="#dashboard" className="primary-btn">
+            <a href="/dashboard" className="primary-btn">
               Explore Dashboard →
             </a>
             <a href="#features" className="secondary-btn">
@@ -193,7 +193,7 @@ export default function Home() {
           <div className="plan-item">✓ Dashboard management</div>
           <div className="plan-item">✓ Planned renewals</div>
           <div className="plan-item">✓ No payment required</div>
-          <a href="#dashboard" className="primary-btn plan-btn">
+          <a href="/register" className="primary-btn plan-btn">
             View Dashboard Concept →
           </a>
         </div>
