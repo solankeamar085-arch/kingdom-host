@@ -1,0 +1,33 @@
+# KINGDOM HOST Runtime Worker — Safety Gate
+
+## Current state
+
+The website, Auth.js login, Neon deployment record, one-slot database constraint, and public GitHub repository inspection are connected. This project does **not** run customer code yet. A Vercel deployment is not an always-on bot host.
+
+## Required runtime before enabling "Start"
+
+Use a separate, dedicated Linux worker host with a container runtime. Do not execute repository code inside the Next.js/Vercel application process.
+
+### Worker lifecycle
+
+1. Accept a deployment job only from an authenticated, server-created database record.
+2. Fetch the repository using a validated HTTPS GitHub URL; pin the resolved commit SHA before building.
+3. Build from a restricted build context; never run build scripts on the website/API host.
+4. Run each user's project in a separate container with:
+   - non-root UID and read-only base filesystem
+   - CPU, memory, process-count and disk quotas
+   - no privileged mode, host mounts, Docker socket, or host networking
+   - outbound network policy and no inbound ports by default
+   - temporary build storage and controlled cleanup
+   - secrets injected only at runtime, never baked into image/layers or logs
+5. Record state transitions and bounded logs in the backend; redact secret values.
+6. Stop expired deployments and remove their containers/build artifacts. Renewal must be checked server-side.
+7. Enforce one deployment per account and ownership checks on every action.
+
+## Safe launch gate
+
+Do not expose a working Start/Stop button or accept bot tokens until the worker, isolation controls, limits, log redaction, stop/expiry behavior, and abuse monitoring have been tested. Repository filename inspection is not a malware/security audit.
+
+## Zero-cost constraint
+
+A free website/database tier does not provide a reliable always-on container host. The worker needs real compute and storage; until a suitable host is provisioned and verified, keep the dashboard honest and runtime disabled.
