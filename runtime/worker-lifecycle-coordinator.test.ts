@@ -40,7 +40,7 @@ describe("processOneWorkerLifecycle", () => {
         handleMetadata, acknowledge, heartbeat: heartbeat(),
       },
     });
-    expect(handleMetadata).toHaveBeenCalledWith(job);
+    expect(handleMetadata).toHaveBeenCalledWith(job, expect.any(AbortSignal));
     expect(acknowledge).toHaveBeenCalledWith(config, expect.objectContaining({
       jobId: job.id, fencingToken: job.fencingToken, expectedStatus: "preparing",
       nextStatus: "ready", resultCode: "ok",
