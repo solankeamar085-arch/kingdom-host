@@ -93,7 +93,7 @@ describe("processOneWorkerLifecycle", () => {
           renew,
           sleep: async () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
         },
-        handleMetadata: vi.fn((_job, signal) => new Promise((resolve) => {
+        handleMetadata: vi.fn((_job, signal): Promise<{ nextStatus: "failed"; resultCode: "failed"; errorMessage: string }> => new Promise((resolve) => {
           signal.addEventListener("abort", () => {
             handlerAborted = true;
             resolve({ nextStatus: "failed", resultCode: "failed", errorMessage: "cancelled" });

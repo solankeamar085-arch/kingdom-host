@@ -4,9 +4,11 @@ import type { WorkerBootstrapConfig } from "./worker-bootstrap-config";
 
 const config = {
   workerId: "worker_12345678",
-  controlPlaneUrl: "https://control.example.test",
+  controlPlaneUrl: new URL("https://control.example.test"),
   sharedSecret: "secret-secret-secret-secret-secret",
-} as WorkerBootstrapConfig;
+  concurrency: 1,
+  pollIntervalMs: 5000,
+};
 const job = { id: "job_12345678", fencingToken: 4 };
 
 describe("runWithWorkerLease", () => {
