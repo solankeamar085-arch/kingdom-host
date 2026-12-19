@@ -2,7 +2,7 @@
  * Safe orchestration boundary for a future sandbox adapter.
  * The adapter is injected by the operator; this module does not spawn processes.
  */
-import type { SandboxExecutionRequest } from "./sandbox-executor-contract";
+import { validateSandboxExecutionRequest, type SandboxExecutionRequest } from "./sandbox-executor-contract";
 
 export type SandboxRunResult =
   | { kind: "completed"; exitCode: number; logBytes: number }
