@@ -60,6 +60,10 @@ Before implementation, select and document one service-auth method (short-lived 
 9. Admin terminate, disable-worker, audit trail, backup/restore, and incident response drill.
 10. Independent security review with documented findings and sign-off.
 
+## Sandbox adapter implementation boundary
+
+The current sandbox supervisor is an injected adapter interface only. No concrete OCI/container adapter is included in this repository. The worker must not call `docker`, `podman`, or shell commands directly from the control-plane web app. A real adapter needs a separately provisioned worker host, pinned rootless runtime, hardened image, per-job ephemeral sandbox, server-side policy enforcement, restricted network namespace, quotas, process-tree kill, and cleanup. Until a dedicated host is provisioned and adversarial tests pass, the adapter must remain unavailable and public jobs must fail closed.
+
 ## Release gate
 
 - [ ] Dedicated worker compute provisioned; isolation controls are active.
