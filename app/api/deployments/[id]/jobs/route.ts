@@ -84,7 +84,11 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }
 
-  // Use stable authenticated identity only until the production proxy IP source is verified.\n  // Do not trust raw X-Forwarded-For values from an incoming request.\n  const rateLimit = await checkControlRateLimit(session.user.id, null);
+  // Use stable authenticated identity; do not trust raw forwarded IP headers.
+  const rateLimit = await checkControlRateLimit(session.user.id, null);
+  if (!rateLimit.allowed) {
+    return NextResponse.json({ error: "Too many control requests. Try again shortly." }, { status: 429, headers: { "Retry-After": String(Math.max(1, Math.ceil((rateLimit.resetAt - Date.now()) / 1000))) } });
+  }
   const { id } = await context.params;
   if (!id || id.length > 128) {
     return NextResponse.json({ error: "Invalid deployment ID." }, { status: 400 });
