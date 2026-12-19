@@ -51,7 +51,7 @@ describe("sandbox supervisor adapter boundary", () => {
       .toEqual({ kind: "finished", result: { kind: "failed", reason: "sandbox_unavailable", logBytes: 0 } });
   });
 
-  it("rejects oversized logs and invalid exit codes", async () => {
+  it("reports oversized logs as a resource limit and invalid exit codes as runtime failures", async () => {
     expect(await superviseSandboxRequest({
       request, adapter: { execute: async () => ({ kind: "completed", exitCode: 0, logBytes: 70000 }) },
     })).toEqual({ kind: "finished", result: { kind: "failed", reason: "resource_limit", logBytes: 65536 } });
