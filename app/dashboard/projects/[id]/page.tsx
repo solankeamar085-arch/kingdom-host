@@ -3,6 +3,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
 import ProjectQueueRefresh from "./project-queue-refresh";
+import ProjectLogsRefresh from "./project-logs-refresh";
 
 export default async function ProjectDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -44,15 +45,7 @@ export default async function ProjectDetailsPage({ params }: { params: Promise<{
           <p style={{ ...muted, marginBottom: 0 }}>No live CPU, memory, network, uptime, or process controls are available yet. Queue entries below are records only; they are not executed by a worker.</p>
         </section>
         <ProjectQueueRefresh deploymentId={project.id} initialJobs={project.jobs.map((job) => ({ ...job, availableAt: job.availableAt.toISOString(), leaseUntil: job.leaseUntil?.toISOString() ?? null, heartbeatAt: job.heartbeatAt?.toISOString() ?? null, createdAt: job.createdAt.toISOString(), updatedAt: job.updatedAt.toISOString() }))} />
-        <section style={panel}>
-          <h2 style={{ marginTop: 0 }}>System log history</h2>
-          {project.logs.length ? project.logs.map((log) => (
-            <div key={log.id} style={{ borderTop: "1px solid #252d43", padding: "10px 0", fontFamily: "monospace", fontSize: 13 }}>
-              <p style={{ color: log.level === "error" ? "#ff8d8d" : "#aab4ce", margin: "4px 0" }}>[{log.createdAt.toLocaleString("en-IN")}] [{log.level.toUpperCase()}] {log.message}</p>
-              <span style={{ color: "#7784a3" }}>Source: {log.source}</span>
-            </div>
-          )) : <p style={muted}>No system log entries saved yet. Live runner output will be available after worker integration.</p>}
-        </section>
+        <ProjectLogsRefresh deploymentId={project.id} initialLogs={project.logs.map((log) => ({ ...log, createdAt: log.createdAt.toISOString() }))} />
       </div>
     </main>
   );
