@@ -56,7 +56,7 @@ export default function CreateDeploymentForm() {
       const response = await fetch("/api/deployments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, runtime, sourceUrl }),
+        body: JSON.stringify({ name, runtime, sourceUrl, sourceCommitSha: inspection?.commitSha }),
       });
       const result = await response.json();
       if (!response.ok) {
