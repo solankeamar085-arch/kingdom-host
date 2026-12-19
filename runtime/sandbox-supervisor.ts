@@ -18,6 +18,24 @@ export type SandboxSupervisorResult =
   | { kind: "cancelled"; reason: "lease_lost" | "operator_stop" };
 
 const MAX_LOG_BYTES = 64 * 1024;
+const FAILURE_REASONS = new Set(["build_failed", "runtime_failed", "resource_limit", "timeout", "cancelled", "sandbox_unavailable"]);
+
+function validateAdapterResult(value: unknown): SandboxRunResult | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const result = value as Record<string, unknown>;
+  if (!Number.isSafeInteger(result.logBytes) || (result.logBytes as number) < 0 || (result.logBytes as number) > MAX_LOG_BYTES) return null;
+  if (result.kind === "completed") {
+    if (Object.keys(result).length !== 3 || !Object.hasOwn(result, "exitCode") ||
+        !Number.isSafeInteger(result.exitCode) || (result.exitCode as number) < 0 || (result.exitCode as number) > 255) return null;
+    return { kind: "completed", exitCode: result.exitCode as number, logBytes: result.logBytes as number };
+  }
+  if (result.kind === "failed") {
+    if (Object.keys(result).length !== 3 || !Object.hasOwn(result, "reason") ||
+        typeof result.reason !== "string" || !FAILURE_REASONS.has(result.reason)) return null;
+    return { kind: "failed", reason: result.reason as SandboxRunResult & never, logBytes: result.logBytes as number } as SandboxRunResult;
+  }
+  return null;
+}
 
 /**
  * Validates the request and supplies cancellation to a separately hardened
@@ -38,12 +56,10 @@ export async function superviseSandboxRequest(input: {
   const forwardAbort = () => localController.abort();
   input.signal?.addEventListener("abort", forwardAbort, { once: true });
   try {
-    const result = await input.adapter.execute(validation.request, localController.signal);
+    const rawResult: unknown = await input.adapter.execute(validation.request, localController.signal);
     if (input.signal?.aborted) return { kind: "cancelled", reason: "lease_lost" };
-    if (!Number.isSafeInteger(result.logBytes) || result.logBytes < 0 || result.logBytes > MAX_LOG_BYTES)
-      return { kind: "finished", result: { kind: "failed", reason: "resource_limit", logBytes: MAX_LOG_BYTES } };
-    if (result.kind === "completed" && (!Number.isSafeInteger(result.exitCode) || result.exitCode < 0 || result.exitCode > 255))
-      return { kind: "finished", result: { kind: "failed", reason: "runtime_failed", logBytes: result.logBytes } };
+    const result = validateAdapterResult(rawResult);
+    if (!result) return { kind: "finished", result: { kind: "failed", reason: "runtime_failed", logBytes: 0 } };
     return { kind: "finished", result };
   } catch {
     if (input.signal?.aborted) return { kind: "cancelled", reason: "lease_lost" };
