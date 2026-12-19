@@ -27,7 +27,10 @@ export async function POST(request: Request): Promise<Response> {
   }
   const body = parsed.value as Record<string, unknown>;
   if (Object.keys(body).some((key) => !["jobId", "leaseSeconds"].includes(key)) ||
-      typeof body.jobId !== "string" || !Number.isSafeInteger(body.leaseSeconds)) {
+      typeof body.jobId !== "string" ||
+      !Number.isSafeInteger(body.leaseSeconds) ||
+      (body.leaseSeconds as number) < 15 ||
+      (body.leaseSeconds as number) > 120) {
     return Response.json({ error: "Invalid claim request." }, { status: 400 });
   }
 
