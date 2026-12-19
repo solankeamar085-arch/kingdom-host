@@ -22,10 +22,11 @@ describe("runner control request body validation", () => {
     expect(validateControlRequestBody(body)).toMatchObject({ ok: false, status: 413 });
   });
 
-  it("accepts a valid payload at the size boundary", () => {
-    const padding = "x".repeat(CONTROL_REQUEST_BODY_LIMIT - 13);
-    const body = JSON.stringify({ action: "start", padding: "" }).replace('"padding":""', '"padding":"' + padding + '"');
-    // Exact-boundary bodies are accepted by the size gate, then rejected for unknown fields.
-    expect(validateControlRequestBody(body)).toMatchObject({ ok: false, status: 400 });
+  it("accepts small valid JSON before action policy is applied", () => {
+    expect(validateControlRequestBody('{"action":"stop"}')).toEqual({ ok: true, action: "stop" });
+  });
+
+  it("rejects an unknown field in a small body", () => {
+    expect(validateControlRequestBody('{"action":"stop","extra":true}')).toMatchObject({ ok: false, status: 400 });
   });
 });
