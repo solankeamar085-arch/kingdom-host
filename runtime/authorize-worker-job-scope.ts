@@ -20,8 +20,9 @@ export type WorkerScopeRequest = {
 
 /**
  * DB-backed worker scope check for job-specific routes.
- * Claim route is provisioned-worker-only and must use a separate bounded
- * queue claim policy; heartbeat/ack require an existing worker-owned lease.
+ * Claim is intentionally fail-closed until a persisted worker-to-queue assignment
+ * policy exists. A valid HMAC proves worker identity, not permission to claim
+ * arbitrary job IDs. Heartbeat/ack require an existing worker-owned lease.
  */
 export async function authorizeWorkerJobScope(input: WorkerScopeRequest): Promise<boolean> {
   if (!/^[A-Z0-9_]{8,80}$/.test(input.workerId) ||
@@ -29,9 +30,10 @@ export async function authorizeWorkerJobScope(input: WorkerScopeRequest): Promis
       !INTERNAL_WORKER_PATHS.has(input.path) ||
       !/^[a-zA-Z0-9_-]{8,100}$/.test(input.jobId)) return false;
 
+  // No worker assignment/queue policy is currently stored in the database.
+  // Deny claims rather than treating a caller-supplied job ID as authorization.
   if (input.path === "/internal/worker/claim") {
-    // Claiming a job does not target a deployment supplied by the caller.
-    return input.deploymentId === undefined && input.action === undefined;
+    return false;
   }
 
   if (input.deploymentId && !/^[a-zA-Z0-9_-]{8,100}$/.test(input.deploymentId)) return false;
