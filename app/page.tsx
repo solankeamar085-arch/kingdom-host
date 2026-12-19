@@ -26,7 +26,7 @@ export default function Home() {
         <div className="hero-left">
           <div className="status-pill">
             <span className="green-dot" />
-            FREE HOSTING PLATFORM
+            PLATFORM PREVIEW · RUNNER NOT CONNECTED
           </div>
 
           <h1>
@@ -38,9 +38,9 @@ export default function Home() {
           </h1>
 
           <p className="hero-desc">
-            Host your Discord bots, Telegram bots, applications
-            and scripts in one simple platform. Manage your
-            projects from a powerful, clean dashboard.
+            A planned platform for Discord bots, Telegram bots, applications
+            and scripts. Save and inspect a project from your dashboard;
+            live build and runtime hosting are not available yet.
           </p>
 
           <div className="hero-buttons">
@@ -53,7 +53,7 @@ export default function Home() {
           </div>
 
           <div className="hero-note">
-            <span>✦</span> Free hosting concept · One deployment per account
+            <span>✦</span> Free launch plan · One deployment record per account
           </div>
         </div>
 
@@ -112,7 +112,7 @@ export default function Home() {
             <p>Project status: Stopped</p>
             <p>Runtime: Node.js</p>
             <p className="terminal-muted">
-              Live server logs will be available after backend integration.
+              Live server logs require a secure runtime worker.
             </p>
           </div>
 
