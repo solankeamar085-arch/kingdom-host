@@ -23,7 +23,10 @@ const FAILURE_REASONS = new Set(["build_failed", "runtime_failed", "resource_lim
 function validateAdapterResult(value: unknown): SandboxRunResult | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const result = value as Record<string, unknown>;
-  if (!Number.isSafeInteger(result.logBytes) || (result.logBytes as number) < 0 || (result.logBytes as number) > MAX_LOG_BYTES) return null;
+  if (!Number.isSafeInteger(result.logBytes) || (result.logBytes as number) < 0) return null;
+  if ((result.logBytes as number) > MAX_LOG_BYTES) {
+    return { kind: "failed", reason: "resource_limit", logBytes: MAX_LOG_BYTES };
+  }
   if (result.kind === "completed") {
     if (Object.keys(result).length !== 3 || !Object.hasOwn(result, "exitCode") ||
         !Number.isSafeInteger(result.exitCode) || (result.exitCode as number) < 0 || (result.exitCode as number) > 255) return null;
