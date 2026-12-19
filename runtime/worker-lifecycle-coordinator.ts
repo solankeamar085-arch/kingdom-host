@@ -25,7 +25,7 @@ export async function processOneWorkerLifecycle(input: {
   dependencies?: Partial<WorkerLifecycleDependencies>;
 }): Promise<WorkerLifecycleResult> {
   const dependencies: WorkerLifecycleDependencies = {
-    claim: claimOneWorkerJob,
+    claim: (config) => claimOneWorkerJob({\n      workerId: config.workerId,\n      controlPlaneUrl: config.controlPlaneUrl,\n      sharedSecret: config.sharedSecret,\n    }),
     handleMetadata: async () => ({ nextStatus: "failed", resultCode: "failed", errorMessage: "No isolated executor configured." }),
     acknowledge: (config, ack) => sendWorkerAcknowledgement({
       controlPlaneUrl: config.controlPlaneUrl,
