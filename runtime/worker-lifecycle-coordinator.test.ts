@@ -106,4 +106,23 @@ describe("processOneWorkerLifecycle", () => {
     expect(acknowledge).not.toHaveBeenCalled();
     expect(result).toEqual({ kind: "lease_lost", jobId: job.id, reason: "stale_lease" });
   });
+}
+
+  it("fails closed by default when no isolated executor is configured", async () => {
+    const acknowledge = vi.fn().mockResolvedValue({ kind: "acknowledged", status: "failed" });
+    const result = await processOneWorkerLifecycle({
+      config,
+      dependencies: {
+        claim: vi.fn().mockResolvedValue({ kind: "claimed_metadata_only", job, remainingLeaseMs: 30000 }),
+        acknowledge,
+        heartbeat: heartbeat(),
+      },
+    });
+    expect(acknowledge).toHaveBeenCalledWith(config, expect.objectContaining({
+      nextStatus: "failed",
+      resultCode: "failed",
+      errorMessage: "No isolated executor configured.",
+    }));
+    expect(result).toEqual({ kind: "acknowledged", jobId: job.id, status: "failed" });
+  });
 });
