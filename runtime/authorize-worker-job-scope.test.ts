@@ -1,28 +1,82 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const allowedPaths = ["/internal/worker/claim", "/internal/worker/heartbeat", "/internal/worker/ack"];
-function validShape(input: { workerId: string; method: string; path: string; jobId: string; deploymentId?: string; action?: string }): boolean {
-  if (!/^[A-Z0-9_]{8,80}$/.test(input.workerId) || input.method.toUpperCase() !== "POST" || !allowedPaths.includes(input.path) || !/^[a-zA-Z0-9_-]{8,100}$/.test(input.jobId)) return false;
-  // Identity alone is not job authorization; claim remains disabled until
-  // persisted worker-to-queue assignment is implemented.
-  if (input.path === "/internal/worker/claim") return false;
-  if (input.deploymentId && !/^[a-zA-Z0-9_-]{8,100}$/.test(input.deploymentId)) return false;
-  if (input.action && !["prepare", "start", "stop", "restart"].includes(input.action)) return false;
-  return true;
-}
-describe("worker job scope request policy", () => {
-  it("fails closed for claims even with a valid worker identity and job ID", () => {
-    expect(validShape({workerId:"WORKER_ALPHA",method:"POST",path:"/internal/worker/claim",jobId:"job_123456"})).toBe(false);
+const findUnique = vi.fn();
+vi.mock("server-only", () => ({}));
+vi.mock("../lib/prisma", () => ({
+  prisma: { runnerJob: { findUnique } },
+}));
+
+import { authorizeWorkerJobScope } from "./authorize-worker-job-scope";
+
+const base = {
+  workerId: "WORKER_ALPHA",
+  method: "POST",
+  path: "/internal/worker/heartbeat",
+  jobId: "job_123456",
+};
+
+beforeEach(() => {
+  findUnique.mockReset();
+});
+
+describe("authorizeWorkerJobScope", () => {
+  it("fails closed for claims without querying the database", async () => {
+    expect(await authorizeWorkerJobScope({ ...base, path: "/internal/worker/claim" })).toBe(false);
+    expect(findUnique).not.toHaveBeenCalled();
   });
-  it("rejects non-POST and unknown internal routes", () => {
-    expect(validShape({workerId:"WORKER_ALPHA",method:"GET",path:"/internal/worker/claim",jobId:"job_123456"})).toBe(false);
-    expect(validShape({workerId:"WORKER_ALPHA",method:"POST",path:"/public/claim",jobId:"job_123456"})).toBe(false);
+
+  it("rejects malformed worker, method, route, and job identifiers", async () => {
+    expect(await authorizeWorkerJobScope({ ...base, workerId: "bad" })).toBe(false);
+    expect(await authorizeWorkerJobScope({ ...base, method: "GET" })).toBe(false);
+    expect(await authorizeWorkerJobScope({ ...base, path: "/public/claim" })).toBe(false);
+    expect(await authorizeWorkerJobScope({ ...base, jobId: "?" })).toBe(false);
+    expect(findUnique).not.toHaveBeenCalled();
   });
-  it("rejects claim route and malformed IDs", () => {
-    expect(validShape({workerId:"WORKER_ALPHA",method:"POST",path:"/internal/worker/claim",jobId:"job_123456",deploymentId:"dep_123456"})).toBe(false);
-    expect(validShape({workerId:"bad",method:"POST",path:"/internal/worker/ack",jobId:"job_123456"})).toBe(false);
+
+  it("allows heartbeat only for the worker holding an unexpired lease in a permitted state", async () => {
+    findUnique.mockResolvedValue({
+      id: base.jobId,
+      deploymentId: "deploy_123456",
+      action: "start",
+      status: "running",
+      leaseWorkerId: base.workerId,
+      leaseUntil: new Date(Date.now() + 60_000),
+    });
+    expect(await authorizeWorkerJobScope(base)).toBe(true);
+    expect(findUnique).toHaveBeenCalledWith({
+      where: { id: base.jobId },
+      select: {
+        id: true, deploymentId: true, action: true, status: true,
+        leaseWorkerId: true, leaseUntil: true,
+      },
+    });
   });
-  it("rejects unsupported action", () => {
-    expect(validShape({workerId:"WORKER_ALPHA",method:"POST",path:"/internal/worker/ack",jobId:"job_123456",action:"shell"})).toBe(false);
+
+  it("rejects another worker, expired leases, and disallowed states", async () => {
+    findUnique.mockResolvedValue({
+      id: base.jobId, deploymentId: "deploy_123456", action: "start",
+      status: "queued", leaseWorkerId: "WORKER_OTHER",
+      leaseUntil: new Date(Date.now() + 60_000),
+    });
+    expect(await authorizeWorkerJobScope(base)).toBe(false);
+
+    findUnique.mockResolvedValue({
+      id: base.jobId, deploymentId: "deploy_123456", action: "start",
+      status: "running", leaseWorkerId: base.workerId,
+      leaseUntil: new Date(Date.now() - 1),
+    });
+    expect(await authorizeWorkerJobScope(base)).toBe(false);
+  });
+
+  it("rejects deployment/action mismatches and unknown jobs", async () => {
+    findUnique.mockResolvedValue({
+      id: base.jobId, deploymentId: "deploy_123456", action: "start",
+      status: "running", leaseWorkerId: base.workerId,
+      leaseUntil: new Date(Date.now() + 60_000),
+    });
+    expect(await authorizeWorkerJobScope({ ...base, deploymentId: "deploy_other" })).toBe(false);
+    expect(await authorizeWorkerJobScope({ ...base, action: "stop" })).toBe(false);
+    findUnique.mockResolvedValue(null);
+    expect(await authorizeWorkerJobScope(base)).toBe(false);
   });
 });
