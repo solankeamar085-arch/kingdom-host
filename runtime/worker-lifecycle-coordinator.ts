@@ -50,14 +50,16 @@ export async function processOneWorkerLifecycle(input: {
   if (claim.kind === "rejected") return { kind: "claim_rejected", reason: claim.reason };
   if (input.signal?.aborted) return { kind: "aborted", jobId: claim.job.id };
 
+  const heartbeatDependencies: WorkerLeaseHeartbeatDependencies = {
+    ...dependencies.heartbeatLoop,
+    renew: dependencies.heartbeatLoop.renew ?? (async () => dependencies.heartbeat(input.config, claim.job)),
+  };
+
   let outcome: LeaseGuardedExecutionResult<Awaited<ReturnType<WorkerLifecycleDependencies["handleMetadata"]>>>;
   try {
     outcome = await runWithWorkerLease({
       config: input.config, job: claim.job, signal: input.signal,
-      heartbeatDependencies: dependencies.heartbeatLoop.renew ? dependencies.heartbeatLoop : {
-        ...dependencies.heartbeatLoop,
-        renew: async () => dependencies.heartbeat(input.config, claim.job),
-      },
+      heartbeatDependencies,
       execute: (signal) => dependencies.handleMetadata(claim.job, signal),
     });
   } catch {
