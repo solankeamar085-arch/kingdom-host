@@ -54,6 +54,9 @@ export async function inspectPublicGitHubRepository(input: string): Promise<Sour
   const commitSha = typeof branchData.commit?.sha === "string" ? branchData.commit.sha : "";
   if (!/^[a-f0-9]{40}$/i.test(commitSha)) throw new Error("Could not pin the repository default branch to a commit.");
   const treeData = await githubJson(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repository)}/git/trees/${encodeURIComponent(commitSha)}?recursive=1`);
+  if (treeData.truncated === true) {
+    throw new Error("GitHub returned an incomplete repository file tree. Please try a smaller repository so its files can be checked reliably.");
+  }
   const tree = Array.isArray(treeData.tree) ? treeData.tree : [];
   const rootFiles = tree.filter((entry: { path?: string; type?: string }) => entry.type === "blob" && typeof entry.path === "string" && !entry.path.includes("/")).map((entry: { path: string }) => entry.path).slice(0, 100);
   const fileCount = tree.filter((entry: { type?: string }) => entry.type === "blob").length;
