@@ -6,6 +6,7 @@ type Inspection = {
   owner: string;
   repository: string;
   defaultBranch: string;
+  commitSha: string;
   fileCount: number;
   truncated: boolean;
   rootFiles: string[];
@@ -102,6 +103,7 @@ export default function CreateDeploymentForm() {
         <div style={{ border: "1px solid #303a55", borderRadius: 10, padding: 14, color: "#aab4ce", fontSize: 13 }}>
           <strong style={{ color: "#f5f7ff" }}>{inspection.owner}/{inspection.repository}</strong>
           <p>Default branch: {inspection.defaultBranch}</p>
+          <p>Commit pinned: {inspection.commitSha}</p>
           <p>Files found: {inspection.fileCount}{inspection.truncated ? " (GitHub file listing truncated)" : ""}</p>
           <p>Root package.json: {inspection.hasPackageJson ? "Found" : "Not found"}</p>
           <p>Python requirements.txt: {inspection.hasRequirements ? "Found" : "Not found"}</p>
