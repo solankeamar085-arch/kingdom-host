@@ -92,7 +92,7 @@ export async function sendWorkerAcknowledgement(input: {
 
   if (!data || typeof data !== "object" || Array.isArray(data)) return { kind: "rejected", reason: "invalid_response" };
   const obj = data as Record<string, unknown>;
-  const validStatuses = ["queued", "preparing", "starting", "running", "stopping", "stopped", "failed"];
+  const validStatuses = ["queued", "preparing", "ready", "starting", "running", "stopping", "stopped", "failed", "cancelled"];
   if (Object.keys(obj).length !== 2 || obj.acknowledged !== true ||
       typeof obj.status !== "string" || !validStatuses.includes(obj.status))
     return { kind: "rejected", reason: "invalid_response" };
