@@ -3,6 +3,8 @@ import { claimOneWorkerJob, type WorkerClaimResult } from "./worker-claim-client
 import { sendWorkerAcknowledgement, type WorkerAckRequest, type WorkerAckClientResult } from "./worker-ack-client";
 import type { ClaimedWorkerJob } from "./worker-claim-response";
 import type { RunnerState } from "./runner-state-transition";
+import { runWithWorkerLease, type LeaseGuardedExecutionResult } from "./run-with-worker-lease";
+import type { WorkerLeaseHeartbeatDependencies } from "./worker-lease-heartbeat-loop";
 import { renewWorkerHeartbeat, type WorkerHeartbeatResult } from "./worker-heartbeat-client";
 
 export type WorkerLifecycleResult =
@@ -10,79 +12,65 @@ export type WorkerLifecycleResult =
   | { kind: "claim_rejected"; reason: string }
   | { kind: "acknowledged"; jobId: string; status: RunnerState }
   | { kind: "ack_rejected"; jobId: string; reason: string }
-  | { kind: "lease_lost"; jobId: string; reason: string };
+  | { kind: "lease_lost"; jobId: string; reason: string }
+  | { kind: "aborted"; jobId: string };
 
 export type WorkerLifecycleDependencies = {
   claim: (config: WorkerBootstrapConfig) => Promise<WorkerClaimResult>;
-  handleMetadata: (job: ClaimedWorkerJob) => Promise<{ nextStatus: RunnerState; resultCode: "ok" | "failed"; errorMessage?: string }>;
+  handleMetadata: (job: ClaimedWorkerJob, signal: AbortSignal) => Promise<{ nextStatus: RunnerState; resultCode: "ok" | "failed"; errorMessage?: string }>;
   acknowledge: (config: WorkerBootstrapConfig, ack: WorkerAckRequest) => Promise<WorkerAckClientResult>;
   heartbeat: (config: WorkerBootstrapConfig, job: ClaimedWorkerJob) => Promise<WorkerHeartbeatResult>;
+  heartbeatLoop: Partial<WorkerLeaseHeartbeatDependencies>;
 };
 
-/**
- * One-job lifecycle coordinator. The handler is an explicit injected dependency:
- * this module does not fetch project source or run member code itself.
- */
+/** Injected handler must dispatch only to a hardened sandbox executor and honor AbortSignal. */
 export async function processOneWorkerLifecycle(input: {
   config: WorkerBootstrapConfig;
+  signal?: AbortSignal;
   dependencies?: Partial<WorkerLifecycleDependencies>;
 }): Promise<WorkerLifecycleResult> {
   const dependencies: WorkerLifecycleDependencies = {
-    claim: (config) => claimOneWorkerJob({
-      workerId: config.workerId,
-      controlPlaneUrl: config.controlPlaneUrl,
-      sharedSecret: config.sharedSecret,
-    }),
+    claim: (config) => claimOneWorkerJob({ workerId: config.workerId, controlPlaneUrl: config.controlPlaneUrl, sharedSecret: config.sharedSecret }),
     heartbeat: (config, job) => renewWorkerHeartbeat({
       controlPlaneUrl: config.controlPlaneUrl, workerId: config.workerId, sharedSecret: config.sharedSecret,
       jobId: job.id, fencingToken: job.fencingToken, leaseSeconds: 60,
     }),
+    heartbeatLoop: {},
     handleMetadata: async () => ({ nextStatus: "failed", resultCode: "failed", errorMessage: "No isolated executor configured." }),
     acknowledge: (config, ack) => sendWorkerAcknowledgement({
-      controlPlaneUrl: config.controlPlaneUrl,
-      workerId: config.workerId,
-      sharedSecret: config.sharedSecret,
-      ack,
+      controlPlaneUrl: config.controlPlaneUrl, workerId: config.workerId, sharedSecret: config.sharedSecret, ack,
     }),
     ...input.dependencies,
   };
 
   let claim: WorkerClaimResult;
-  try {
-    claim = await dependencies.claim(input.config);
-  } catch {
-    return { kind: "claim_rejected", reason: "claim_dependency_failed" };
-  }
+  try { claim = await dependencies.claim(input.config); }
+  catch { return { kind: "claim_rejected", reason: "claim_dependency_failed" }; }
   if (claim.kind === "empty") return { kind: "empty_queue" };
   if (claim.kind === "rejected") return { kind: "claim_rejected", reason: claim.reason };
+  if (input.signal?.aborted) return { kind: "aborted", jobId: claim.job.id };
 
-  let heartbeat: WorkerHeartbeatResult;
-  try { heartbeat = await dependencies.heartbeat(input.config, claim.job); }
-  catch { heartbeat = { kind: "rejected", reason: "network_error" }; }
-  if (heartbeat.kind === "rejected") return { kind: "lease_lost", jobId: claim.job.id, reason: heartbeat.reason };
-
-  let outcome: Awaited<ReturnType<WorkerLifecycleDependencies["handleMetadata"]>>;
+  let outcome: LeaseGuardedExecutionResult<Awaited<ReturnType<WorkerLifecycleDependencies["handleMetadata"]>>>;
   try {
-    outcome = await dependencies.handleMetadata(claim.job);
+    outcome = await runWithWorkerLease({
+      config: input.config, job: claim.job, signal: input.signal,
+      heartbeatDependencies: dependencies.heartbeatLoop,
+      execute: (signal) => dependencies.handleMetadata(claim.job, signal),
+    });
   } catch {
-    outcome = { nextStatus: "failed", resultCode: "failed", errorMessage: "Job handler failed." };
+    outcome = { kind: "completed", value: { nextStatus: "failed", resultCode: "failed", errorMessage: "Job handler failed." } };
   }
+  if (outcome.kind === "lease_lost") return { kind: "lease_lost", jobId: claim.job.id, reason: outcome.reason };
+  if (outcome.kind === "aborted") return { kind: "aborted", jobId: claim.job.id };
 
-  const expectedStatus: RunnerState = "preparing";
   const ack: WorkerAckRequest = {
-    jobId: claim.job.id,
-    fencingToken: claim.job.fencingToken,
-    expectedStatus,
-    nextStatus: outcome.nextStatus,
-    resultCode: outcome.resultCode,
-    ...(outcome.errorMessage ? { errorMessage: outcome.errorMessage.slice(0, 1000) } : {}),
+    jobId: claim.job.id, fencingToken: claim.job.fencingToken, expectedStatus: "preparing",
+    nextStatus: outcome.value.nextStatus, resultCode: outcome.value.resultCode,
+    ...(outcome.value.errorMessage ? { errorMessage: outcome.value.errorMessage.slice(0, 1000) } : {}),
   };
   let result: WorkerAckClientResult;
-  try {
-    result = await dependencies.acknowledge(input.config, ack);
-  } catch {
-    return { kind: "ack_rejected", jobId: claim.job.id, reason: "ack_dependency_failed" };
-  }
+  try { result = await dependencies.acknowledge(input.config, ack); }
+  catch { return { kind: "ack_rejected", jobId: claim.job.id, reason: "ack_dependency_failed" }; }
   if (result.kind === "rejected") return { kind: "ack_rejected", jobId: claim.job.id, reason: result.reason };
   return { kind: "acknowledged", jobId: claim.job.id, status: result.status };
 }
