@@ -14,6 +14,7 @@ const job = {
   attempt: 1, fencingToken: 4, leaseWorkerId: "KINGDOM01",
   leaseUntil: "2026-12-19T12:00:00.000Z",
 };
+const heartbeat = () => vi.fn().mockResolvedValue({ kind: "renewed", leaseUntil: job.leaseUntil });
 
 describe("processOneWorkerLifecycle", () => {
   it("returns empty queue without invoking handler or ack", async () => {
@@ -22,7 +23,7 @@ describe("processOneWorkerLifecycle", () => {
     const result = await processOneWorkerLifecycle({
       config, dependencies: {
         claim: vi.fn().mockResolvedValue({ kind: "empty" }),
-        handleMetadata, acknowledge, heartbeat: vi.fn(),
+        handleMetadata, acknowledge, heartbeat: heartbeat(),
       },
     });
     expect(result).toEqual({ kind: "empty_queue" });
@@ -36,7 +37,7 @@ describe("processOneWorkerLifecycle", () => {
     const result = await processOneWorkerLifecycle({
       config, dependencies: {
         claim: vi.fn().mockResolvedValue({ kind: "claimed_metadata_only", job, remainingLeaseMs: 30000 }),
-        handleMetadata, acknowledge,
+        handleMetadata, acknowledge, heartbeat: heartbeat(),
       },
     });
     expect(handleMetadata).toHaveBeenCalledWith(job);
@@ -53,7 +54,7 @@ describe("processOneWorkerLifecycle", () => {
       config, dependencies: {
         claim: vi.fn().mockResolvedValue({ kind: "claimed_metadata_only", job, remainingLeaseMs: 30000 }),
         handleMetadata: vi.fn().mockRejectedValue(new Error("private internal error")),
-        acknowledge,
+        acknowledge, heartbeat: heartbeat(),
       },
     });
     expect(acknowledge).toHaveBeenCalledWith(config, expect.objectContaining({
@@ -61,7 +62,6 @@ describe("processOneWorkerLifecycle", () => {
     }));
     expect(result).toEqual({ kind: "ack_rejected", jobId: job.id, reason: "stale_or_rejected" });
   });
-});
 
   it("does not invoke handler or ack after heartbeat lease loss", async () => {
     const handleMetadata = vi.fn();
@@ -77,3 +77,4 @@ describe("processOneWorkerLifecycle", () => {
     expect(handleMetadata).not.toHaveBeenCalled();
     expect(acknowledge).not.toHaveBeenCalled();
   });
+});
