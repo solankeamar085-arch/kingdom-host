@@ -1,36 +1,53 @@
 import Link from "next/link";
+import { prisma } from "@/lib/prisma";
 
-export default function StatusPage() {
-  const panel = { border: "1px solid #252d43", borderRadius: 16, padding: 22, background: "#0e1321" };
-  const muted = { color: "#aab4ce", lineHeight: 1.7 };
+export const dynamic = "force-dynamic";
+
+async function databaseStatus() {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return "Operational";
+  } catch {
+    return "Unavailable";
+  }
+}
+
+export default async function StatusPage() {
+  const database = await databaseStatus();
+  const items = [
+    { name: "Website & Dashboard", status: "Operational", detail: "The web interface is being served by the hosting platform." },
+    { name: "Database", status: database, detail: "Database connectivity is checked when this page loads." },
+    { name: "Secure Runtime Worker", status: "Not connected", detail: "Member projects are not built or executed yet." },
+    { name: "Live Metrics & Process Controls", status: "Unavailable", detail: "Live CPU, memory, uptime, network metrics and Start / Stop / Restart are not connected." },
+  ];
   return (
-    <main style={{ minHeight: "100vh", background: "#080b14", color: "#f5f7ff", padding: "32px 20px", fontFamily: "Arial, sans-serif" }}>
-      <div style={{ maxWidth: 820, margin: "0 auto" }}>
-        <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, marginBottom: 36 }}>
+    <main style={{ minHeight: "100vh", background: "#080b14", color: "#f5f7ff", padding: "32px 18px", fontFamily: "Arial, sans-serif" }}>
+      <div style={{ maxWidth: 850, margin: "0 auto", display: "grid", gap: 20 }}>
+        <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
           <Link href="/" style={{ color: "#fff", textDecoration: "none", fontWeight: 800, letterSpacing: 1 }}>KINGDOM HOST</Link>
-          <Link href="/dashboard" style={{ color: "#8b9cff" }}>Dashboard ↗</Link>
+          <Link href="/dashboard" style={{ color: "#8b9cff" }}>Dashboard →</Link>
         </header>
-        <p style={{ color: "#8b9cff", fontSize: 12, letterSpacing: 2, fontWeight: 700 }}>SERVICE STATUS</p>
-        <h1 style={{ fontSize: 32, margin: "8px 0 12px" }}>Platform readiness</h1>
-        <p style={muted}>Honest current capabilities. This page does not claim live uptime or worker health checks.</p>
-        <div style={{ display: "grid", gap: 14, marginTop: 28 }}>
-          <section style={panel}>
-            <h2 style={{ margin: "0 0 10px" }}>Web application</h2>
-            <p style={{ color: "#9de0b1", fontWeight: 700, margin: 0 }}>Deployed on Vercel</p>
-            <p style={muted}>The website and dashboard frontend are hosted. This is not a live uptime monitor.</p>
-          </section>
-          <section style={panel}>
-            <h2 style={{ margin: "0 0 10px" }}>Member accounts &amp; deployment records</h2>
-            <p style={{ color: "#9de0b1", fontWeight: 700, margin: 0 }}>Backend integration present</p>
-            <p style={muted}>Authentication and database-backed deployment records are integrated. No public database health check is exposed here.</p>
-          </section>
-          <section style={panel}>
-            <h2 style={{ margin: "0 0 10px" }}>Build &amp; runtime worker</h2>
-            <p style={{ color: "#e4bd70", fontWeight: 700, margin: 0 }}>Not connected</p>
-            <p style={muted}>Member repositories are not built or executed. Start, Stop, Restart, live console output, and live resource metrics are unavailable.</p>
-          </section>
-        </div>
-        <p style={{ color: "#7784a3", fontSize: 13, marginTop: 28 }}>KINGDOM HOST · Free-only project preview · No paid plans</p>
+        <section style={{ border: "1px solid #252d43", borderRadius: 18, padding: 26, background: "linear-gradient(135deg, #121a2c, #0d1120)" }}>
+          <p style={{ color: "#8b9cff", fontSize: 12, letterSpacing: 2, fontWeight: 700, marginTop: 0 }}>PLATFORM STATUS</p>
+          <h1 style={{ fontSize: 30, margin: "8px 0" }}>Service overview</h1>
+          <p style={{ color: "#aab4ce" }}>Current connected services and features still under development.</p>
+          <p style={{ color: "#e4bd70", fontWeight: 700, marginBottom: 0 }}>Preview / Free Beta · Member code execution is not enabled.</p>
+        </section>
+        <section style={{ display: "grid", gap: 12 }}>
+          {items.map((item) => {
+            const color = item.status === "Operational" ? "#78d6a1" : item.status === "Unavailable" ? "#ff9292" : "#e4bd70";
+            return (
+              <article key={item.name} style={{ border: "1px solid #252d43", borderRadius: 14, padding: 20, background: "#0e1321" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                  <h2 style={{ fontSize: 18, margin: 0 }}>{item.name}</h2>
+                  <span style={{ color, border: "1px solid " + color, borderRadius: 999, padding: "5px 10px", fontSize: 12, fontWeight: 700 }}>{item.status}</span>
+                </div>
+                <p style={{ color: "#aab4ce", marginBottom: 0 }}>{item.detail}</p>
+              </article>
+            );
+          })}
+        </section>
+        <p style={{ color: "#7784a3", fontSize: 13 }}>Database status is checked on page load. This is an early preview status page, not a continuous uptime monitor or incident-alert service.</p>
       </div>
     </main>
   );
