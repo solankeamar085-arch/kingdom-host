@@ -24,6 +24,12 @@ Use a separate, dedicated Linux worker host with a container runtime. Do not exe
 6. Stop expired deployments and remove their containers/build artifacts. Renewal must be checked server-side.
 7. Enforce one deployment per account and ownership checks on every action.
 
+## Worker readiness and acceptance tests
+
+See [Worker Readiness & Acceptance Checklist](../docs/worker-readiness-acceptance.md) for the job envelope, service authentication/replay protection, isolation requirements, mandatory adversarial tests, and release gate.
+
+A test is not complete until its evidence is attached and reviewed. Configuration alone is not proof of isolation.
+
 ## Safe launch gate
 
 Do not expose a working Start/Stop button or accept bot tokens until the worker, isolation controls, limits, log redaction, stop/expiry behavior, and abuse monitoring have been tested. Repository filename inspection is not a malware/security audit.
