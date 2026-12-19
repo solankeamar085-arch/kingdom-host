@@ -47,3 +47,8 @@ A free website/database tier does not provide a reliable always-on container hos
 ## Continuous lease guard (helper only)
 
 `run-with-worker-lease.ts` runs an injected async task while a bounded heartbeat loop renews its lease. A rejected heartbeat aborts the task signal and returns a lease-loss result; callers must not acknowledge success after lease loss. The executor must honor cancellation and enforce sandbox termination independently. This helper is not yet wired into the lifecycle coordinator or a real sandbox adapter, and its integration/security behavior still requires CI and operational testing.
+
+
+## Lifecycle lease-guard integration (CI pending)
+
+The worker lifecycle coordinator now wraps its injected handler with `runWithWorkerLease`, passes an `AbortSignal`, and returns without acknowledgement on lease loss or caller cancellation. The coordinator's heartbeat dependency can be supplied through `heartbeatLoop`; the default uses the configured heartbeat client. A lifecycle test verifies that lease rejection aborts the handler and skips acknowledgement. This remains an orchestration boundary: no production sandbox executor is configured, and cancellation is cooperative unless a real sandbox supervisor independently kills the workload.
