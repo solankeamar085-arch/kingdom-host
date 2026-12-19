@@ -11,7 +11,7 @@ const validInput = {
   workerId: "WORKER_ALPHA",
   fencingToken: 2,
   expectedStatus: "running" as const,
-  nextStatus: "stopped" as const,
+  nextStatus: "stopping" as const,
   resultCode: "ok" as const,
 };
 
@@ -36,7 +36,7 @@ describe("acknowledgeRunnerJob", () => {
   });
 
   it("accepts valid transition when conditional update returns a row", async () => {
-    queryRaw.mockResolvedValueOnce([{ status: "stopped" }]);
+    queryRaw.mockResolvedValueOnce([{ status: "stopping" }]);
     await expect(acknowledgeRunnerJob(validInput)).resolves.toEqual({ acknowledged: true, status: "stopped" });
     expect(queryRaw).toHaveBeenCalledTimes(1);
   });
