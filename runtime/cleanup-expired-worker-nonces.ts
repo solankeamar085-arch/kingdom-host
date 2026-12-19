@@ -28,5 +28,5 @@ export async function cleanupExpiredWorkerNonces(batchSize = 250): Promise<numbe
     )
     SELECT COUNT(*)::bigint AS deleted FROM removed
   `);
-  return Number(rows[0]?.deleted ?? 0n);
+  return Number(rows[0]?.deleted ?? BigInt(0));
 }
