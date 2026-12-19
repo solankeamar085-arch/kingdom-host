@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     if (name.length < 2 || name.length > 40) {
       return NextResponse.json({ error: "Username 2–40 characters ka hona chahiye." }, { status: 400 });
     }
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
       return NextResponse.json({ error: "Valid email address enter karein." }, { status: 400 });
     }
     if (password.length < 8 || password.length > 72) {
