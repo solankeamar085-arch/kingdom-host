@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { validateControlRequestBody } from "@/runtime/control-request-body";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -67,8 +68,6 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 
-const ALLOWED_ACTIONS = new Set(["prepare", "start", "stop", "restart"]);
-
 /**
  * Stage 1 control-plane endpoint: records an allowlisted request only.
  * It never dispatches work or executes member code.
@@ -123,16 +122,11 @@ export async function POST(request: Request, context: RouteContext) {
     bodyText = new TextDecoder().decode(joined);
   }
 
-  let body: unknown;
-  try {
-    body = JSON.parse(bodyText);
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  const validation = validateControlRequestBody(bodyText);
+  if (!validation.ok) {
+    return NextResponse.json({ error: validation.error }, { status: validation.status });
   }
-
-  if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some((field) => field !== "action") || !("action" in body) || typeof body.action !== "string" || !ALLOWED_ACTIONS.has(body.action)) {
-    return NextResponse.json({ error: "Action must be prepare, start, stop, or restart." }, { status: 400 });
-  }
+  const action = validation.action;
 
   const deployment = await prisma.deployment.findFirst({
     where: { id, userId: session.user.id },
@@ -144,7 +138,7 @@ export async function POST(request: Request, context: RouteContext) {
 
   const existing = await prisma.runnerJob.findUnique({ where: { idempotencyKey: key } });
   if (existing) {
-    if (existing.deploymentId !== id || existing.action !== body.action) {
+    if (existing.deploymentId !== id || existing.action !== action) {
       return NextResponse.json({ error: "Idempotency key was already used for a different request." }, { status: 409 });
     }
     return NextResponse.json({ job: existing, execution: "not_connected" }, { status: 200 });
@@ -152,7 +146,7 @@ export async function POST(request: Request, context: RouteContext) {
 
   try {
     const job = await prisma.runnerJob.create({
-      data: { deploymentId: id, action: body.action, idempotencyKey: key, status: "queued" },
+      data: { deploymentId: id, action, idempotencyKey: key, status: "queued" },
       select: { id: true, deploymentId: true, action: true, status: true, createdAt: true },
     });
     return NextResponse.json({
@@ -163,7 +157,7 @@ export async function POST(request: Request, context: RouteContext) {
   } catch (error) {
     // Concurrent retries may race on the unique idempotency key.
     const raced = await prisma.runnerJob.findUnique({ where: { idempotencyKey: key } });
-    if (raced && raced.deploymentId === id && raced.action === body.action) {
+    if (raced && raced.deploymentId === id && raced.action === action) {
       return NextResponse.json({ job: raced, execution: "not_connected" }, { status: 200 });
     }
     throw error;
