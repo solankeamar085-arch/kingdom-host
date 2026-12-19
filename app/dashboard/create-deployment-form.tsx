@@ -50,13 +50,22 @@ export default function CreateDeploymentForm() {
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!inspection) {
+      setMessage("Inspect the repository first.");
+      return;
+    }
+    const confirmed = window.confirm(
+      "Reserve your only free slot for this repository? This creates a database record only. It does not download, build, or run your bot. The reservation currently expires in 7 days."
+    );
+    if (!confirmed) return;
+
     setBusy(true);
     setMessage("");
     try {
       const response = await fetch("/api/deployments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, runtime, sourceUrl, sourceCommitSha: inspection?.commitSha }),
+        body: JSON.stringify({ name, runtime, sourceUrl, sourceCommitSha: inspection.commitSha }),
       });
       const result = await response.json();
       if (!response.ok) {
@@ -76,6 +85,8 @@ export default function CreateDeploymentForm() {
 
   return (
     <form onSubmit={submit} style={{ marginTop: 18, display: "grid", gap: 12, maxWidth: 460 }}>
+      <h3 style={{ marginBottom: 0 }}>Reserve your free project slot</h3>
+      <p style={{ color: "#aab4ce", fontSize: 13, marginTop: 0 }}>This saves one project record to your account. It is not a live deployment, and reserving it uses your account's single free slot.</p>
       <label style={{ color: "#aab4ce", fontSize: 14 }}>
         Project name
         <input required minLength={2} maxLength={40} value={name} onChange={(e) => setName(e.target.value)}
@@ -89,11 +100,13 @@ export default function CreateDeploymentForm() {
           <option>Node.js</option>
           <option>Python</option>
         </select>
+        <span style={{ display: "block", marginTop: 6, color: "#7784a3", fontSize: 12 }}>Choose the language/framework your repository is built with. This selection is recorded only; no runtime is installed yet.</span>
       </label>
       <label style={{ color: "#aab4ce", fontSize: 14 }}>
         Public GitHub repository URL
         <input required type="url" value={sourceUrl} onChange={(e) => { setSourceUrl(e.target.value); setInspection(null); }}
           placeholder="https://github.com/owner/repository" style={inputStyle} />
+        <span style={{ display: "block", marginTop: 6, color: "#7784a3", fontSize: 12 }}>Repository must be public and accessible without signing in. Private repositories and bot tokens in source code are not supported.</span>
       </label>
       <button type="button" disabled={inspecting || busy} onClick={inspectSource}
         style={{ border: "1px solid #6878f5", borderRadius: 10, padding: "12px 18px", background: "#141b31", color: "#cbd2ff", fontWeight: 700 }}>
@@ -115,7 +128,7 @@ export default function CreateDeploymentForm() {
         {busy ? "Verifying and reserving..." : inspection ? "Reserve Free Deployment Slot" : "Inspect Repository First"}
       </button>
       {message && <p role="status" style={{ color: "#aab4ce", fontSize: 13 }}>{message}</p>}
-      <p style={{ color: "#7784a3", fontSize: 12 }}>Inspect the repository first; the form enables reservation only after a successful check. The server re-checks it when submitted. Repository inspection checks public metadata and file names only. It does not download, audit, or run code, and cannot guarantee safety. Actual bot execution is not connected yet.</p>
+      <p style={{ color: "#7784a3", fontSize: 12 }}>Inspection checks public repository metadata and file names only. It does not download, audit, or run code, and cannot guarantee safety. Actual bot execution is not connected yet. If the repository URL or runtime changes, inspect it again before reserving.</p>
     </form>
   );
 }
