@@ -45,8 +45,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Choose a supported runtime from the allowed list." }, { status: 400 });
   }
 
+  let sourceCommitSha = "";
   try {
     const sourceInspection = await inspectPublicGitHubRepository(normalizedSourceUrl);
+    sourceCommitSha = sourceInspection.commitSha;
     if (runtime === "Discord.js" || runtime === "Node.js" || runtime === "Telegram Bot") {
       if (!sourceInspection.hasPackageJson) {
         return NextResponse.json({ error: "This repository has no root package.json. Please choose a compatible Node.js bot/project repository." }, { status: 400 });
@@ -68,6 +70,7 @@ export async function POST(request: Request) {
         name,
         runtime,
         sourceUrl: normalizedSourceUrl,
+        sourceCommitSha,
         status: "pending",
         expiresAt,
       },
