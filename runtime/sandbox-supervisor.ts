@@ -32,7 +32,7 @@ function validateAdapterResult(value: unknown): SandboxRunResult | null {
   if (result.kind === "failed") {
     if (Object.keys(result).length !== 3 || !Object.hasOwn(result, "reason") ||
         typeof result.reason !== "string" || !FAILURE_REASONS.has(result.reason)) return null;
-    return { kind: "failed", reason: result.reason as SandboxRunResult & never, logBytes: result.logBytes as number } as SandboxRunResult;
+    return { kind: "failed", reason: result.reason as Extract<SandboxRunResult, { kind: "failed" }>["reason"], logBytes: result.logBytes as number } as SandboxRunResult;
   }
   return null;
 }
