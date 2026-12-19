@@ -54,7 +54,7 @@ export async function processOneWorkerLifecycle(input: {
   try {
     outcome = await runWithWorkerLease({
       config: input.config, job: claim.job, signal: input.signal,
-      heartbeatDependencies: dependencies.heartbeatLoop,
+      heartbeatDependencies: dependencies.heartbeatLoop.renew ? dependencies.heartbeatLoop : {\n        ...dependencies.heartbeatLoop,\n        renew: async () => dependencies.heartbeat(input.config, claim.job),\n      },
       execute: (signal) => dependencies.handleMetadata(claim.job, signal),
     });
   } catch {
