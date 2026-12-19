@@ -62,7 +62,7 @@ export function validateArchiveEntries(input: unknown): ArchivePolicyResult {
     uncompressedBytes += entry.uncompressedBytes as number;
     if (compressedBytes > MAX_COMPRESSED_BYTES) return { ok: false, reason: "archive_too_large" };
     if (uncompressedBytes > MAX_UNCOMPRESSED_BYTES) return { ok: false, reason: "archive_too_large" };
-    if (uncompressedBytes > Math.max(1024, compressedBytes) * MAX_EXPANSION_RATIO)
+    if (compressedBytes === 0 ? uncompressedBytes > 1024 : uncompressedBytes > compressedBytes * MAX_EXPANSION_RATIO)
       return { ok: false, reason: "expansion_limit" };
   }
 
