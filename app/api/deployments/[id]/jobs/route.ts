@@ -85,7 +85,7 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   const key = request.headers.get("idempotency-key");
-  if (!key || key.length < 8 || key.length > 128) {
+  if (!key || !/^[a-zA-Z0-9_-]{16,100}$/.test(key)) {
     return NextResponse.json({ error: "A valid Idempotency-Key header is required." }, { status: 400 });
   }
 
@@ -96,7 +96,7 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  if (!body || typeof body !== "object" || !("action" in body) || typeof body.action !== "string" || !ALLOWED_ACTIONS.has(body.action)) {
+  if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some((field) => field !== "action") || !("action" in body) || typeof body.action !== "string" || !ALLOWED_ACTIONS.has(body.action)) {
     return NextResponse.json({ error: "Action must be prepare, start, stop, or restart." }, { status: 400 });
   }
 
