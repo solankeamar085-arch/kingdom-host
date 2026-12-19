@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function StatusPage() {
   const panel = { border: "1px solid #252d43", borderRadius: 16, padding: 22, background: "#0e1321" };
   const muted = { color: "#aab4ce", lineHeight: 1.7 };
@@ -5,8 +7,8 @@ export default function StatusPage() {
     <main style={{ minHeight: "100vh", background: "#080b14", color: "#f5f7ff", padding: "32px 20px", fontFamily: "Arial, sans-serif" }}>
       <div style={{ maxWidth: 820, margin: "0 auto" }}>
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, marginBottom: 36 }}>
-          <a href="/" style={{ color: "#fff", textDecoration: "none", fontWeight: 800, letterSpacing: 1 }}>KINGDOM HOST</a>
-          <a href="/dashboard" style={{ color: "#8b9cff" }}>Dashboard ↗</a>
+          <Link href="/" style={{ color: "#fff", textDecoration: "none", fontWeight: 800, letterSpacing: 1 }}>KINGDOM HOST</Link>
+          <Link href="/dashboard" style={{ color: "#8b9cff" }}>Dashboard ↗</Link>
         </header>
         <p style={{ color: "#8b9cff", fontSize: 12, letterSpacing: 2, fontWeight: 700 }}>SERVICE STATUS</p>
         <h1 style={{ fontSize: 32, margin: "8px 0 12px" }}>Platform readiness</h1>
