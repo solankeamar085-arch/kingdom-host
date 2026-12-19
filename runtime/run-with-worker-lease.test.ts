@@ -14,7 +14,7 @@ describe("runWithWorkerLease", () => {
     const renew = vi.fn().mockResolvedValue({ kind: "renewed", leaseUntil: "2030-01-01T00:00:00.000Z" });
     const result = await runWithWorkerLease({
       config, job, execute: async () => "ok",
-      heartbeatDependencies: { renew, sleep: async () => new Promise<void>(() => {}) },
+      heartbeatDependencies: { renew, sleep: async (_ms, signal) => new Promise<void>((_resolve, reject) => signal?.addEventListener("abort", () => reject(new Error("aborted")), { once: true })) },
     });
     expect(result).toEqual({ kind: "completed", value: "ok" });
     expect(renew).toHaveBeenCalledTimes(1);
