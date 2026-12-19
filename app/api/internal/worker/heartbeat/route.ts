@@ -29,7 +29,9 @@ export async function POST(request: Request): Promise<Response> {
   if (Object.keys(body).some((key) => !["jobId", "fencingToken", "leaseSeconds"].includes(key)) ||
       typeof body.jobId !== "string" ||
       !Number.isSafeInteger(body.fencingToken) ||
-      !Number.isSafeInteger(body.leaseSeconds)) {
+      !Number.isSafeInteger(body.leaseSeconds) ||
+      (body.leaseSeconds as number) < 15 ||
+      (body.leaseSeconds as number) > 120) {
     return Response.json({ error: "Invalid heartbeat request." }, { status: 400 });
   }
 
