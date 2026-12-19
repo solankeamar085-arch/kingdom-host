@@ -30,6 +30,9 @@ export async function runWithWorkerLease<T>(input: {
   input.signal?.addEventListener("abort", forwardAbort, { once: true });
 
   let leaseLossReason: string | undefined;
+  let resolveInitialHeartbeat!: () => void;
+  const initialHeartbeat = new Promise<void>((resolve) => { resolveInitialHeartbeat = resolve; });
+  let initialHeartbeatSeen = false;
   const heartbeatPromise = runWorkerLeaseHeartbeat({
     config: input.config,
     jobId: input.job.id,
@@ -42,6 +45,10 @@ export async function runWithWorkerLease<T>(input: {
       ...input.heartbeatDependencies,
       onEvent: (event) => {
         input.heartbeatDependencies?.onEvent?.(event);
+        if (!initialHeartbeatSeen && (event.kind === "lease_renewed" || event.kind === "lease_lost" || event.kind === "aborted")) {
+          initialHeartbeatSeen = true;
+          resolveInitialHeartbeat();
+        }
         if (event.kind === "lease_lost") {
           leaseLossReason = event.reason;
           controller.abort();
@@ -51,6 +58,9 @@ export async function runWithWorkerLease<T>(input: {
   });
 
   try {
+    await initialHeartbeat;
+    if (leaseLossReason) return { kind: "lease_lost", reason: leaseLossReason };
+    if (input.signal?.aborted) return { kind: "aborted" };
     const value = await input.execute(controller.signal);
     if (leaseLossReason) return { kind: "lease_lost", reason: leaseLossReason };
     if (input.signal?.aborted) return { kind: "aborted" };
