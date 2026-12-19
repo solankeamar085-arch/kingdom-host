@@ -78,7 +78,7 @@ export default function LoginPage() {
           fontSize: "12px",
           textAlign: "center"
         }}>
-          Google/GitHub OAuth is configured in code. Provider credentials are required in Vercel. Email/password login still needs a secure backend and database.
+          GitHub sign-in is available when its OAuth credentials are configured. Email/password login is shown here but still needs a secure backend and database.
         </p>
       </div>
     </main>
