@@ -9,12 +9,16 @@ export default async function DashboardPage() {
 
   const member = await prisma.user.findUnique({
     where: { id: session.user.id },
-    include: { deployment: true },
+    include: { deployment: { include: { logs: { orderBy: { createdAt: "desc" }, take: 20 } } } },
   });
 
   const name = member?.name || session.user.name || "Kingdom Member";
   const email = member?.email || session.user.email || "Email unavailable";
   const deployment = member?.deployment ?? null;
+
+  const panelStyle = { border: "1px solid #252d43", borderRadius: 16, padding: 24, background: "#0e1321" };
+  const mutedStyle = { color: "#aab4ce" };
+  const smallStyle = { color: "#7784a3", fontSize: 13 };
 
   return (
     <main style={{ minHeight: "100vh", background: "#080b14", color: "#f5f7ff", padding: "32px 20px", fontFamily: "Arial, sans-serif" }}>
@@ -39,25 +43,43 @@ export default async function DashboardPage() {
           <div style={{ border: "1px solid #252d43", borderRadius: 16, padding: 22, background: "#0e1321" }}>
             <p style={{ color: "#aab4ce", marginTop: 0 }}>Hosting status</p>
             <h2 style={{ fontSize: 28, margin: "8px 0" }}>{deployment ? deployment.status : "No deployment"}</h2>
-            <p style={{ color: "#7784a3", fontSize: 13, marginBottom: 0 }}>Deployment records are database-backed; runtime hosting and live resource metrics are not connected.</p>
+            <p style={{ color: "#7784a3", fontSize: 13, marginBottom: 0 }}>Runtime runner is not connected yet; status is the saved deployment record, not a live process state.</p>
           </div>
         </section>
 
-        <section style={{ border: "1px solid #252d43", borderRadius: 16, padding: 24, background: "#0e1321" }}>
+        <section style={panelStyle}>
           <h2 style={{ marginTop: 0 }}>Your Projects</h2>
           {deployment ? (
             <div style={{ border: "1px solid #252d43", borderRadius: 12, padding: 18, marginTop: 16 }}>
               <h3 style={{ margin: "0 0 10px" }}>{deployment.name}</h3>
-              <p style={{ color: "#aab4ce", margin: "6px 0" }}>Runtime: {deployment.runtime}</p>
-              {deployment.sourceUrl && <p style={{ color: "#aab4ce", margin: "6px 0" }}>Source: <a href={deployment.sourceUrl} target="_blank" rel="noreferrer" style={{ color: "#8b9cff" }}>{deployment.sourceUrl}</a></p>}
-              <p style={{ color: "#aab4ce", margin: "6px 0" }}>Status: {deployment.status}</p>
-              <p style={{ color: "#7784a3", fontSize: 13, marginBottom: 0 }}>Slot reserved in database. Actual bot/app execution is not enabled yet.</p>
+              <p style={{ ...mutedStyle, margin: "6px 0" }}>Runtime: {deployment.runtime}</p>
+              {deployment.sourceUrl && <p style={{ ...mutedStyle, margin: "6px 0" }}>Source: <a href={deployment.sourceUrl} target="_blank" rel="noreferrer" style={{ color: "#8b9cff" }}>{deployment.sourceUrl}</a></p>}
+              <p style={{ ...mutedStyle, margin: "6px 0" }}>Record status: {deployment.status}</p>
+              <p style={{ ...smallStyle, marginBottom: 0 }}>Deployment saved in the database. This does not mean the bot is running.</p>
             </div>
           ) : (
-            <p style={{ color: "#aab4ce" }}>No deployment record exists for your account yet. You can save a public GitHub repository and reserve your slot; code execution is not enabled yet.</p>
+            <p style={mutedStyle}>No deployment record exists for your account yet. You can inspect a public repository and reserve your slot below.</p>
           )}
           <CreateDeploymentForm />
         </section>
+
+        {deployment && (
+          <section style={{ ...panelStyle, marginTop: 24 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+              <h2 style={{ marginTop: 0, marginBottom: 8 }}>Console</h2>
+              <span style={{ color: "#e4bd70", fontSize: 12, border: "1px solid #5d4b2c", borderRadius: 999, padding: "5px 10px" }}>Runner pending integration</span>
+            </div>
+            <div style={{ background: "#070a10", border: "1px solid #252d43", borderRadius: 12, padding: 16, fontFamily: "monospace", fontSize: 13, minHeight: 100 }}>
+              <p style={{ color: "#8b9cff", marginTop: 0 }}>KINGDOM HOST system console</p>
+              {deployment.logs.length ? deployment.logs.map((log) => (
+                <p key={log.id} style={{ color: log.level === "error" ? "#ff8d8d" : "#aab4ce", margin: "8px 0" }}>
+                  [{log.createdAt.toISOString()}] [{log.level.toUpperCase()}] {log.message}
+                </p>
+              )) : <p style={{ color: "#7784a3" }}>No runner output yet. Saved system log storage is ready; live build/runtime logs will appear after the isolated execution worker is connected.</p>}
+              <p style={{ color: "#e4bd70", marginBottom: 0 }}>Start / Stop / Restart are not enabled until the secure runner is installed.</p>
+            </div>
+          </section>
+        )}
       </div>
     </main>
   );
