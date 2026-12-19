@@ -26,6 +26,14 @@ export async function DELETE(_request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Deployment not found." }, { status: 404 });
   }
 
+  // Do not remove a reservation while any runner job is queued or leased.
+  const activeJobs = await prisma.runnerJob.count({
+    where: { deploymentId: owned.id, status: { in: ["queued", "running"] } },
+  });
+  if (activeJobs > 0) {
+    return NextResponse.json({ error: "This deployment has an active runner job. Wait for it to finish before deleting the reservation." }, { status: 409 });
+  }
+
   try {
     await prisma.deployment.delete({ where: { id: owned.id } });
     return NextResponse.json({ message: "Deployment reservation deleted. Your free slot is available again." });
