@@ -106,7 +106,6 @@ describe("processOneWorkerLifecycle", () => {
     expect(acknowledge).not.toHaveBeenCalled();
     expect(result).toEqual({ kind: "lease_lost", jobId: job.id, reason: "stale_lease" });
   });
-}
 
   it("fails closed by default when no isolated executor is configured", async () => {
     const acknowledge = vi.fn().mockResolvedValue({ kind: "acknowledged", status: "failed" });
