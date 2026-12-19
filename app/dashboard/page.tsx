@@ -54,6 +54,7 @@ export default async function DashboardPage() {
             <div style={{ border: "1px solid #252d43", borderRadius: 12, padding: 18, marginTop: 16 }}>
               <h3 style={{ margin: "0 0 10px" }}>{deployment.name}</h3>
               <p style={{ ...mutedStyle, margin: "6px 0" }}>Runtime: {deployment.runtime}</p>
+              {deployment.sourceCommitSha && <p style={{ ...mutedStyle, margin: "6px 0" }}>Pinned source commit: <code>{deployment.sourceCommitSha}</code></p>}
               {deployment.sourceUrl && <p style={{ ...mutedStyle, margin: "6px 0" }}>Source: <a href={deployment.sourceUrl} target="_blank" rel="noreferrer" style={{ color: "#8b9cff" }}>{deployment.sourceUrl}</a></p>}
               <p style={{ ...mutedStyle, margin: "6px 0" }}>Record status: {deployment.status}</p>
               <p style={{ ...smallStyle, marginBottom: 0 }}>Deployment saved in the database. This does not mean the bot is running.</p>
