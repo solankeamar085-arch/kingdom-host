@@ -46,9 +46,15 @@ export default async function DashboardPage() {
           </div>
           <div style={{ border: "1px solid #252d43", borderRadius: 16, padding: 22, background: "#0e1321" }}>
             <p style={{ color: "#aab4ce", marginTop: 0 }}>Hosting status</p>
-            <h2 style={{ fontSize: 28, margin: "8px 0" }}>{deployment ? deployment.status : "No deployment"}</h2>
-            <p style={{ color: "#7784a3", fontSize: 13, marginBottom: 0 }}>Runtime runner is not connected yet; status is the saved deployment record, not a live process state.</p>
+            <h2 style={{ fontSize: 28, margin: "8px 0" }}>{deployment ? "Record saved" : "No deployment"}</h2>
+            <p style={{ color: "#7784a3", fontSize: 13, marginBottom: 0 }}>This is your database record status, not a live bot or app process.</p>
           </div>
+        </section>
+
+        <section style={{ ...panelStyle, marginBottom: 24 }}>
+          <h2 style={{ marginTop: 0 }}>Runtime availability</h2>
+          <p style={{ color: "#e4bd70", fontWeight: 700, margin: "8px 0" }}>Runner not connected</p>
+          <p style={{ ...mutedStyle, marginBottom: 0 }}>KINGDOM HOST can currently inspect a public GitHub repository and save a deployment record. It cannot build or run member code yet. Start, Stop, and Restart stay disabled until an isolated worker is installed and tested.</p>
         </section>
 
         <section style={panelStyle}>
