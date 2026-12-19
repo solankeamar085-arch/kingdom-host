@@ -81,7 +81,7 @@ export default async function DashboardPage() {
             </div>
           </section>
         )}
-        <RunnerQueue />
+        {deployment && <RunnerQueue deploymentId={deployment.id} />}
       </div>
     </main>
   );
