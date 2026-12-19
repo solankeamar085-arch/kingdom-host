@@ -86,7 +86,7 @@ export default function CreateDeploymentForm() {
   return (
     <form onSubmit={submit} style={{ marginTop: 18, display: "grid", gap: 12, maxWidth: 460 }}>
       <h3 style={{ marginBottom: 0 }}>Reserve your free project slot</h3>
-      <p style={{ color: "#aab4ce", fontSize: 13, marginTop: 0 }}>This saves one project record to your account. It is not a live deployment, and reserving it uses your account's single free slot.</p>
+      <p style={{ color: "#aab4ce", fontSize: 13, marginTop: 0 }}>This saves one project record to your account. It is not a live deployment, and reserving it uses your account&apos;s single free slot.</p>
       <label style={{ color: "#aab4ce", fontSize: 14 }}>
         Project name
         <input required minLength={2} maxLength={40} value={name} onChange={(e) => setName(e.target.value)}
