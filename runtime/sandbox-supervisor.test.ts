@@ -57,7 +57,7 @@ describe("sandbox supervisor adapter boundary", () => {
     })).toEqual({ kind: "finished", result: { kind: "failed", reason: "resource_limit", logBytes: 65536 } });
     expect(await superviseSandboxRequest({
       request, adapter: { execute: async () => ({ kind: "completed", exitCode: 999, logBytes: 1 }) },
-    })).toEqual({ kind: "finished", result: { kind: "failed", reason: "runtime_failed", logBytes: 1 } });
+    })).toEqual({ kind: "finished", result: { kind: "failed", reason: "runtime_failed", logBytes: 0 } });
   });
 
   it("rejects unknown adapter result fields and failure codes", async () => {

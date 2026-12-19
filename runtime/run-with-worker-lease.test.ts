@@ -32,10 +32,7 @@ describe("runWithWorkerLease", () => {
       }),
       heartbeatDependencies: {
         renew,
-        sleep: async (ms, signal) => new Promise<void>((resolve, reject) => {
-          const timer = setTimeout(resolve, ms);
-          signal?.addEventListener("abort", () => { clearTimeout(timer); reject(new Error("aborted")); }, { once: true });
-        }),
+        sleep: async () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
       },
     });
     expect(observedAbort).toBe(true);
