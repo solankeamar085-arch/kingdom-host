@@ -66,6 +66,8 @@ export default async function DashboardPage() {
               {deployment.sourceCommitSha && <p style={{ ...mutedStyle, margin: "6px 0" }}>Pinned source commit: {sourceCommitUrl ? <a href={sourceCommitUrl} target="_blank" rel="noreferrer" style={{ color: "#8b9cff", fontFamily: "monospace", overflowWrap: "anywhere" }}>{deployment.sourceCommitSha} ↗</a> : <code>{deployment.sourceCommitSha}</code>}</p>}
               {deployment.sourceUrl && <p style={{ ...mutedStyle, margin: "6px 0" }}>Source: <a href={deployment.sourceUrl} target="_blank" rel="noreferrer" style={{ color: "#8b9cff" }}>{deployment.sourceUrl}</a></p>}
               <p style={{ ...mutedStyle, margin: "6px 0" }}>Record status: {deployment.status}</p>
+              <p style={{ ...mutedStyle, margin: "6px 0" }}>Record created: {deployment.createdAt.toLocaleDateString("en-IN", { dateStyle: "medium" })}</p>
+              <p style={{ ...mutedStyle, margin: "6px 0" }}>Reservation expires: {deployment.expiresAt.toLocaleDateString("en-IN", { dateStyle: "medium" })}</p>
               <p style={{ ...smallStyle, marginBottom: 0 }}>Deployment saved in the database. This does not mean the bot is running.</p>
             </div>
           ) : (
