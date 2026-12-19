@@ -89,9 +89,43 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "A valid Idempotency-Key header is required." }, { status: 400 });
   }
 
+  // Bound the request body before parsing to avoid oversized JSON payloads.
+  const declaredLength = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declaredLength) && declaredLength > 4096) {
+    return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
+  }
+
+  let bodyText = "";
+  if (request.body) {
+    const reader = request.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > 4096) {
+          await reader.cancel();
+          return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
+        }
+        chunks.push(value);
+      }
+    } catch {
+      return NextResponse.json({ error: "Unable to read request body." }, { status: 400 });
+    }
+    const joined = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      joined.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    bodyText = new TextDecoder().decode(joined);
+  }
+
   let body: unknown;
   try {
-    body = await request.json();
+    body = JSON.parse(bodyText);
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
