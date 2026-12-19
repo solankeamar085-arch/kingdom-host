@@ -24,8 +24,14 @@ export type RunnerRequestValidation =
 
 const UUID_OR_CUID = /^[a-zA-Z0-9_-]{8,80}$/;
 const IDEMPOTENCY_KEY = /^[a-zA-Z0-9_-]{16,100}$/;
+const MAX_CLOCK_SKEW_MS = 5 * 60 * 1000;
 
-export function validateRunnerRequest(input: unknown): RunnerRequestValidation {
+/**
+ * Validates a strict, short-lived metadata envelope only.
+ * The clock is injectable for deterministic tests. This is not authentication:
+ * the receiving worker must still verify sender identity and job authorization.
+ */
+export function validateRunnerRequest(input: unknown, nowMs = Date.now()): RunnerRequestValidation {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return { valid: false, reason: "Request must be a JSON object." };
   }
@@ -48,8 +54,16 @@ export function validateRunnerRequest(input: unknown): RunnerRequestValidation {
   if (typeof value.idempotencyKey !== "string" || !IDEMPOTENCY_KEY.test(value.idempotencyKey)) {
     return { valid: false, reason: "Invalid idempotency key." };
   }
-  if (typeof value.requestedAt !== "string" || !Number.isFinite(Date.parse(value.requestedAt))) {
+  if (typeof value.requestedAt !== "string") {
     return { valid: false, reason: "Invalid request timestamp." };
+  }
+
+  const requestedAtMs = Date.parse(value.requestedAt);
+  if (!Number.isFinite(requestedAtMs) || new Date(requestedAtMs).toISOString() !== value.requestedAt) {
+    return { valid: false, reason: "Timestamp must be canonical ISO 8601 UTC." };
+  }
+  if (Math.abs(nowMs - requestedAtMs) > MAX_CLOCK_SKEW_MS) {
+    return { valid: false, reason: "Request timestamp is outside the allowed five-minute window." };
   }
 
   return {
