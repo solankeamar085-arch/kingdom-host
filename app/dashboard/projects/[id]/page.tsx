@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
+import ProjectQueueRefresh from "./project-queue-refresh";
 
 export default async function ProjectDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -42,17 +43,7 @@ export default async function ProjectDetailsPage({ params }: { params: Promise<{
           <p style={{ color: "#e4bd70", fontWeight: 700 }}>Runner not connected — this project record is not running code.</p>
           <p style={{ ...muted, marginBottom: 0 }}>No live CPU, memory, network, uptime, or process controls are available yet. Queue entries below are records only; they are not executed by a worker.</p>
         </section>
-        <section style={panel}>
-          <h2 style={{ marginTop: 0 }}>Runner queue history</h2>
-          {project.jobs.length ? project.jobs.map((job) => (
-            <div key={job.id} style={{ borderTop: "1px solid #252d43", padding: "12px 0" }}>
-              <strong>{job.action}</strong> · {job.status}
-              <p style={{ ...muted, fontSize: 13, margin: "6px 0" }}>Created: {job.createdAt.toLocaleString("en-IN")} · Attempts: {job.attempt}/{job.maxAttempts}</p>
-              {job.lastError && <p style={{ color: "#ff9b9b", fontSize: 13 }}>{job.lastError}</p>}
-              <code style={{ color: "#7784a3", fontSize: 12, overflowWrap: "anywhere" }}>{job.id}</code>
-            </div>
-          )) : <p style={muted}>No runner jobs have been queued for this project.</p>}
-        </section>
+        <ProjectQueueRefresh deploymentId={project.id} initialJobs={project.jobs.map((job) => ({ ...job, availableAt: job.availableAt.toISOString(), leaseUntil: job.leaseUntil?.toISOString() ?? null, heartbeatAt: job.heartbeatAt?.toISOString() ?? null, createdAt: job.createdAt.toISOString(), updatedAt: job.updatedAt.toISOString() }))} />
         <section style={panel}>
           <h2 style={{ marginTop: 0 }}>System log history</h2>
           {project.logs.length ? project.logs.map((log) => (
