@@ -108,6 +108,16 @@ model RunnerJob {
   @@index([leaseUntil])
 }
 
+model WorkerNonce {
+  id        String   @id @db.VarChar(64)
+  workerId  String   @db.VarChar(100)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+  @@index([workerId, createdAt])
+}
+
 model ApiRateLimitBucket {
   id          String   @id
   count       Int      @default(0)
