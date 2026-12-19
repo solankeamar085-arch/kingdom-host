@@ -3,7 +3,6 @@ import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { validateControlRequestBody } from "@/runtime/control-request-body";
 import { validateSameOrigin } from "@/runtime/same-origin-check";
-import { checkControlRateLimit } from "@/lib/control-rate-limit";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -86,10 +85,6 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   // Use stable authenticated identity only until the production proxy IP source is verified.\n  // Do not trust raw X-Forwarded-For values from an incoming request.\n  const rateLimit = await checkControlRateLimit(session.user.id, null);
-  if (!rateLimit.allowed) {
-    return NextResponse.json({ error: "Too many control requests. Try again shortly." }, { status: 429, headers: { "Retry-After": String(Math.max(1, Math.ceil((rateLimit.resetAt - Date.now()) / 1000))) } });
-  }
-
   const { id } = await context.params;
   if (!id || id.length > 128) {
     return NextResponse.json({ error: "Invalid deployment ID." }, { status: 400 });
