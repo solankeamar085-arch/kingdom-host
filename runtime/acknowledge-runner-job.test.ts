@@ -36,7 +36,7 @@ describe("acknowledgeRunnerJob", () => {
   });
 
   it("accepts valid transition when conditional update returns a row", async () => {
-    queryRaw.mockResolvedValueOnce([{ status: "stopping" }]);
+    queryRaw.mockResolvedValueOnce([{ status: "stopped" }]);
     await expect(acknowledgeRunnerJob(validInput)).resolves.toEqual({ acknowledged: true, status: "stopped" });
     expect(queryRaw).toHaveBeenCalledTimes(1);
   });
