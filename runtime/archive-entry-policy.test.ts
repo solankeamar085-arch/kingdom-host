@@ -16,7 +16,7 @@ describe("archive entry policy", () => {
   });
 
   it("rejects unsafe paths", () => {
-    for (const path of ["../secret", "project/../../escape", "/etc/passwd", "C:/windows/file", "project\\evil", "project//file", "project/./file"]) {
+    for (const path of ["../secret", "project/../../escape", "/etc/passwd", "C:/windows/file", "project\\\\evil", "project//file", "project/./file"]) {
       expect(validateArchiveEntries([file(path)])).toEqual({ ok: false, reason: "unsafe_path" });
     }
   });
