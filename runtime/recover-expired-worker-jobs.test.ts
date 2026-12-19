@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
-const queryRaw = vi.fn();
+const { queryRaw } = vi.hoisted(() => ({ queryRaw: vi.fn() }));
+vi.mock("server-only", () => ({}));
 vi.mock("../lib/prisma", () => ({ prisma: { $queryRaw: queryRaw } }));
 
 import { recoverExpiredWorkerJobs } from "./recover-expired-worker-jobs";
