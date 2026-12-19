@@ -19,7 +19,16 @@ const request = {
 describe("sandbox supervisor adapter boundary", () => {
   it("fails closed when no isolated adapter is configured", async () => {
     expect(await superviseSandboxRequest({ request }))
-      .toEqual({ kind: "rejected", reason: "adapter_missing" });
+      .toEqual({ kind: "rejected", reason: "adapter_missing" 
+  it("rejects unknown adapter result fields and failure codes", async () => {
+    expect(await superviseSandboxRequest({
+      request, adapter: { execute: async () => ({ kind: "completed", exitCode: 0, logBytes: 1, secret: "leak" } as never) },
+    })).toEqual({ kind: "finished", result: { kind: "failed", reason: "runtime_failed", logBytes: 0 } });
+    expect(await superviseSandboxRequest({
+      request, adapter: { execute: async () => ({ kind: "failed", reason: "host_escape", logBytes: 1 } as never) },
+    })).toEqual({ kind: "finished", result: { kind: "failed", reason: "runtime_failed", logBytes: 0 } });
+  });
+});
   });
 
   it("rejects malformed contract before adapter invocation", async () => {
