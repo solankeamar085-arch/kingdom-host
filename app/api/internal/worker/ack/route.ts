@@ -25,23 +25,25 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "Invalid worker request." }, { status: 400 });
   const body = parsed.value as Record<string, unknown>;
   const allowed = ["jobId", "fencingToken", "expectedStatus", "nextStatus", "resultCode", "errorMessage"];
+  const validResultCode = body.resultCode === "ok" || body.resultCode === "failed";
   if (Object.keys(body).some((key) => !allowed.includes(key)) ||
       typeof body.jobId !== "string" || !Number.isSafeInteger(body.fencingToken) ||
       !isRunnerState(body.expectedStatus) || !isRunnerState(body.nextStatus) ||
-      !["ok", "failed"].includes(body.resultCode) ||
+      !validResultCode ||
       (body.errorMessage !== undefined && (typeof body.errorMessage !== "string" || body.errorMessage.length > 1000)))
     return Response.json({ error: "Invalid acknowledgement request." }, { status: 400 });
 
+  const jobId = body.jobId;
   const rawBody = await rawBodyPromise;
   const bodySha256 = createHash("sha256").update(rawBody, "utf8").digest("hex");
   const dependencies = createWorkerAuthDependencies(async (workerId, method, path) => {
     if (path !== ROUTE_PATH || method.toUpperCase() !== "POST") return false;
-    return authorizeWorkerJobScope({ workerId, method, path, jobId: body.jobId as string });
+    return authorizeWorkerJobScope({ workerId, method, path, jobId });
   });
   const auth = await authenticateWorkerRequest({ envelope: envelopeFromHeaders(request), method: "POST", path: ROUTE_PATH, bodySha256 }, dependencies);
   if (!auth.authenticated) return Response.json({ error: "Worker authentication denied." }, { status: 401 });
   const result = await acknowledgeRunnerJob({
-    jobId: body.jobId as string, workerId: auth.workerId, fencingToken: body.fencingToken as number,
+    jobId, workerId: auth.workerId, fencingToken: body.fencingToken as number,
     expectedStatus: body.expectedStatus, nextStatus: body.nextStatus,
     resultCode: body.resultCode as "ok" | "failed", errorMessage: body.errorMessage as string | undefined,
   });
