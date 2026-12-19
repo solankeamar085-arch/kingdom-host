@@ -9,6 +9,22 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: kingdom_host
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d kingdom_host"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/kingdom_host
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -20,11 +36,11 @@ jobs:
         run: npm install
       - name: Generate Prisma Client
         run: npx prisma generate
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/kingdom_host
+      - name: Prepare isolated CI database schema
+        run: npx prisma db push
       - name: Run ESLint
         run: npm run lint
-      - name: Run runner protocol and mock lifecycle tests
-        run: npm run test:runner
+      - name: Run unit, protocol, mock lifecycle, and PostgreSQL concurrency tests
+        run: RUN_POSTGRES_INTEGRATION=1 npm run test:runner
       - name: Type-check TypeScript
         run: npx tsc --noEmit
