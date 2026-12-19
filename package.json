@@ -15,7 +15,8 @@
     "next": "latest",
     "react": "latest",
     "react-dom": "latest",
-    "next-auth": "beta"
+    "next-auth": "beta",
+    "bcryptjs": "^2.4.3"
   },
   "devDependencies": {
     "prisma": "^6.19.0",
