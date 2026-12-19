@@ -1,10 +1,10 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { readBoundedJson } from "../../../../runtime/read-bounded-json";
-import { authenticateWorkerRequest } from "../../../../runtime/authenticate-worker-request";
-import { createWorkerAuthDependencies } from "../../../../runtime/worker-auth-dependencies";
-import { authorizeWorkerJobScope } from "../../../../runtime/authorize-worker-job-scope";
-import { claimRunnerJobAtomically } from "../../../../runtime/atomic-worker-claim";
+import { readBoundedJson } from "../../../../../runtime/read-bounded-json";
+import { authenticateWorkerRequest } from "../../../../../runtime/authenticate-worker-request";
+import { createWorkerAuthDependencies } from "../../../../../runtime/worker-auth-dependencies";
+import { authorizeWorkerJobScope } from "../../../../../runtime/authorize-worker-job-scope";
+import { claimRunnerJobAtomically } from "../../../../../runtime/atomic-worker-claim";
 
 const ROUTE_PATH = "/internal/worker/claim";
 const MAX_BODY_BYTES = 4096;
@@ -19,6 +19,7 @@ function envelopeFromHeaders(request: Request) {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const rawBodyPromise = request.clone().text();
   const parsed = await readBoundedJson(request, MAX_BODY_BYTES);
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: parsed.status });
   if (!parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
@@ -33,7 +34,7 @@ export async function POST(request: Request): Promise<Response> {
   // Worker clients must sign the exact UTF-8 JSON bytes they send as the body.
   // This route uses the parsed canonical body only to authorize job scope;
   // MAC verification hashes the original body via a clone before parsing.
-  const rawBody = await request.clone().text();
+  const rawBody = await rawBodyPromise;
   const bodySha256 = createHash("sha256").update(rawBody, "utf8").digest("hex");
   const dependencies = createWorkerAuthDependencies(async (workerId, method, path) => {
     if (path !== ROUTE_PATH || method.toUpperCase() !== "POST") return false;
