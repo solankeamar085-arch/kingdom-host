@@ -22,7 +22,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid deployment details." }, { status: 400 });
   }
 
-  const data = body as { name?: unknown; runtime?: unknown; sourceUrl?: unknown };
+  const data = body as { name?: unknown; runtime?: unknown; sourceUrl?: unknown; sourceCommitSha?: unknown };
+  const inspectedCommitSha = typeof data.sourceCommitSha === "string" ? data.sourceCommitSha.trim() : "";
   const name = typeof data.name === "string" ? data.name.trim() : "";
   const runtime = typeof data.runtime === "string" ? data.runtime : "";
   const sourceUrl = typeof data.sourceUrl === "string" ? data.sourceUrl.trim() : "";
@@ -49,6 +50,9 @@ export async function POST(request: Request) {
   try {
     const sourceInspection = await inspectPublicGitHubRepository(normalizedSourceUrl);
     sourceCommitSha = sourceInspection.commitSha;
+    if (!/^[a-f0-9]{40}$/i.test(inspectedCommitSha) || inspectedCommitSha !== sourceCommitSha) {
+      return NextResponse.json({ error: "Repository changed since inspection. Please inspect it again before reserving." }, { status: 409 });
+    }
     if (runtime === "Discord.js" || runtime === "Node.js" || runtime === "Telegram Bot") {
       if (!sourceInspection.hasPackageJson) {
         return NextResponse.json({ error: "This repository has no root package.json. Please choose a compatible Node.js bot/project repository." }, { status: 400 });
