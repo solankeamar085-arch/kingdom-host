@@ -22,14 +22,20 @@ describe("runWithWorkerLease", () => {
 
   it("aborts task and returns lease_lost when renewal is rejected", async () => {
     let observedAbort = false;
+    const renew = vi.fn()
+      .mockResolvedValueOnce({ kind: "renewed", leaseUntil: "2030-01-01T00:00:00.000Z" })
+      .mockResolvedValueOnce({ kind: "rejected", reason: "lease_conflict" });
     const result = await runWithWorkerLease({
       config, job,
       execute: async (signal) => new Promise<string>((resolve) => {
         signal.addEventListener("abort", () => { observedAbort = true; resolve("cancelled"); }, { once: true });
       }),
       heartbeatDependencies: {
-        renew: async () => ({ kind: "rejected", reason: "lease_conflict" }),
-        sleep: async () => {},
+        renew,
+        sleep: async (ms, signal) => new Promise<void>((resolve, reject) => {
+          const timer = setTimeout(resolve, ms);
+          signal?.addEventListener("abort", () => { clearTimeout(timer); reject(new Error("aborted")); }, { once: true });
+        }),
       },
     });
     expect(observedAbort).toBe(true);
