@@ -2,18 +2,18 @@ import type { WorkerBootstrapConfig } from "./worker-bootstrap-config";
 import { claimOneWorkerJob, type WorkerClaimResult } from "./worker-claim-client";
 import { sendWorkerAcknowledgement, type WorkerAckRequest, type WorkerAckClientResult } from "./worker-ack-client";
 import type { ClaimedWorkerJob } from "./worker-claim-response";
-import type { RunnerState } from "./runner-state-transition";
+import type { RunnerState } from "./runner-state-transition";\nimport { renewWorkerHeartbeat, type WorkerHeartbeatResult } from "./worker-heartbeat-client";
 
 export type WorkerLifecycleResult =
   | { kind: "empty_queue" }
   | { kind: "claim_rejected"; reason: string }
   | { kind: "acknowledged"; jobId: string; status: RunnerState }
-  | { kind: "ack_rejected"; jobId: string; reason: string };
+  | { kind: "ack_rejected"; jobId: string; reason: string }\n  | { kind: "lease_lost"; jobId: string; reason: string };
 
 export type WorkerLifecycleDependencies = {
   claim: (config: WorkerBootstrapConfig) => Promise<WorkerClaimResult>;
   handleMetadata: (job: ClaimedWorkerJob) => Promise<{ nextStatus: RunnerState; resultCode: "ok" | "failed"; errorMessage?: string }>;
-  acknowledge: (config: WorkerBootstrapConfig, ack: WorkerAckRequest) => Promise<WorkerAckClientResult>;
+  acknowledge: (config: WorkerBootstrapConfig, ack: WorkerAckRequest) => Promise<WorkerAckClientResult>;\n  heartbeat: (config: WorkerBootstrapConfig, job: ClaimedWorkerJob) => Promise<WorkerHeartbeatResult>;
 };
 
 /**
@@ -26,7 +26,7 @@ export async function processOneWorkerLifecycle(input: {
 }): Promise<WorkerLifecycleResult> {
   const dependencies: WorkerLifecycleDependencies = {
     claim: (config) => claimOneWorkerJob({\n      workerId: config.workerId,\n      controlPlaneUrl: config.controlPlaneUrl,\n      sharedSecret: config.sharedSecret,\n    }),
-    handleMetadata: async () => ({ nextStatus: "failed", resultCode: "failed", errorMessage: "No isolated executor configured." }),
+    heartbeat: (config, job) => renewWorkerHeartbeat({\n      controlPlaneUrl: config.controlPlaneUrl, workerId: config.workerId, sharedSecret: config.sharedSecret,\n      jobId: job.id, fencingToken: job.fencingToken, leaseSeconds: 60,\n    }),\n    handleMetadata: async () => ({ nextStatus: "failed", resultCode: "failed", errorMessage: "No isolated executor configured." }),
     acknowledge: (config, ack) => sendWorkerAcknowledgement({
       controlPlaneUrl: config.controlPlaneUrl,
       workerId: config.workerId,
@@ -45,7 +45,7 @@ export async function processOneWorkerLifecycle(input: {
   if (claim.kind === "empty") return { kind: "empty_queue" };
   if (claim.kind === "rejected") return { kind: "claim_rejected", reason: claim.reason };
 
-  let outcome: Awaited<ReturnType<WorkerLifecycleDependencies["handleMetadata"]>>;
+  let heartbeat: WorkerHeartbeatResult;\n  try { heartbeat = await dependencies.heartbeat(input.config, claim.job); }\n  catch { heartbeat = { kind: "rejected", reason: "network_error" }; }\n  if (heartbeat.kind === "rejected") return { kind: "lease_lost", jobId: claim.job.id, reason: heartbeat.reason };\n\n  let outcome: Awaited<ReturnType<WorkerLifecycleDependencies["handleMetadata"]>>;
   try {
     outcome = await dependencies.handleMetadata(claim.job);
   } catch {
