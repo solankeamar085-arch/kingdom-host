@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import CreateDeploymentForm from "./create-deployment-form";
 import RunnerQueue from "./runner-queue";
+import DeleteDeploymentButton from "./delete-deployment-button";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -69,6 +70,7 @@ export default async function DashboardPage() {
               <p style={{ ...mutedStyle, margin: "6px 0" }}>Record created: {deployment.createdAt.toLocaleDateString("en-IN", { dateStyle: "medium" })}</p>
               <p style={{ ...mutedStyle, margin: "6px 0" }}>Reservation expires: {deployment.expiresAt.toLocaleDateString("en-IN", { dateStyle: "medium" })}</p>
               <p style={{ ...smallStyle, marginBottom: 0 }}>Deployment saved in the database. This does not mean the bot is running.</p>
+              <DeleteDeploymentButton deploymentId={deployment.id} />
             </div>
           ) : (
             <p style={mutedStyle}>No deployment record exists for your account yet. You can inspect a public repository and reserve your slot below.</p>
