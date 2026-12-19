@@ -4,7 +4,9 @@ import bcrypt from "bcryptjs";
 import { checkControlRateLimit } from "@/lib/control-rate-limit";
 
 export async function POST(request: Request) {
-  // IP-based signup throttling is disabled until the trusted proxy source is verified.\n\n  const contentLength = Number(request.headers.get("content-length") ?? "0");
+  // IP-based signup throttling is disabled until the trusted proxy source is verified.
+  const contentLength = Number(request.headers.get("content-length") ?? "0");
+  const contentLength = Number(request.headers.get("content-length") ?? "0");
   if (Number.isFinite(contentLength) && contentLength > 8_000) {
     return NextResponse.json({ error: "Request body too large." }, { status: 413 });
   }
