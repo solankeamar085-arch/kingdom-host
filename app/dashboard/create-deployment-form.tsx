@@ -109,11 +109,11 @@ export default function CreateDeploymentForm() {
           <p style={{ marginBottom: 0 }}>Root files: {inspection.rootFiles.join(", ") || "None listed"}</p>
         </div>
       )}
-      <button disabled={busy || inspecting} type="submit" style={{ border: 0, borderRadius: 10, padding: "12px 18px", background: busy ? "#343b52" : "#6878f5", color: "#fff", fontWeight: 700 }}>
-        {busy ? "Verifying and reserving..." : "Reserve Free Deployment Slot"}
+      <button disabled={busy || inspecting || !inspection} type="submit" style={{ border: 0, borderRadius: 10, padding: "12px 18px", background: busy ? "#343b52" : "#6878f5", color: "#fff", fontWeight: 700 }}>
+        {busy ? "Verifying and reserving..." : inspection ? "Reserve Free Deployment Slot" : "Inspect Repository First"}
       </button>
       {message && <p role="status" style={{ color: "#aab4ce", fontSize: 13 }}>{message}</p>}
-      <p style={{ color: "#7784a3", fontSize: 12 }}>Repository inspection checks public metadata and file names only. It does not download, audit, or run code, and cannot guarantee safety. Actual bot execution is not connected yet.</p>
+      <p style={{ color: "#7784a3", fontSize: 12 }}>Inspect the repository first; the form enables reservation only after a successful check. The server re-checks it when submitted. Repository inspection checks public metadata and file names only. It does not download, audit, or run code, and cannot guarantee safety. Actual bot execution is not connected yet.</p>
     </form>
   );
 }
