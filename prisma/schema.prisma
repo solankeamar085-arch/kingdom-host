@@ -118,6 +118,16 @@ model WorkerNonce {
   @@index([workerId, createdAt])
 }
 
+model WorkerRegistry {
+  id           String   @id @db.VarChar(80)
+  enabled      Boolean  @default(false)
+  canClaimJobs Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([enabled, canClaimJobs])
+}
+
 model ApiRateLimitBucket {
   id          String   @id
   count       Int      @default(0)
