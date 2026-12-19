@@ -95,6 +95,8 @@ model RunnerJob {
   maxAttempts    Int        @default(3)
   availableAt    DateTime   @default(now())
   leaseUntil     DateTime?
+  leaseWorkerId  String?    @db.VarChar(100)
+  fencingToken   Int        @default(0)
   heartbeatAt    DateTime?
   lastError      String?    @db.Text
   createdAt      DateTime   @default(now())
@@ -103,8 +105,8 @@ model RunnerJob {
 
   @@index([status, availableAt])
   @@index([deploymentId, createdAt])
+  @@index([leaseUntil])
 }
-
 
 model ApiRateLimitBucket {
   id          String   @id
