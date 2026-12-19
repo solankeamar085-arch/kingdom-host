@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "prisma": "^6.19.0",
+    "@types/bcryptjs": "^2.4.6",
     "@types/node": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",
