@@ -56,16 +56,29 @@ model VerificationToken {
 }
 
 model Deployment {
-  id        String   @id @default(cuid())
-  userId    String   @unique
+  id        String          @id @default(cuid())
+  userId    String          @unique
   name      String
   runtime   String
-  sourceUrl String?  @db.VarChar(2048)
-  status    String   @default("pending")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  sourceUrl String?         @db.VarChar(2048)
+  status    String          @default("pending")
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
   expiresAt DateTime
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  logs      DeploymentLog[]
 
   @@index([status])
+}
+
+model DeploymentLog {
+  id           String     @id @default(cuid())
+  deploymentId String
+  level        String     @default("info")
+  message      String     @db.Text
+  source       String     @default("system")
+  createdAt    DateTime   @default(now())
+  deployment  Deployment @relation(fields: [deploymentId], references: [id], onDelete: Cascade)
+
+  @@index([deploymentId, createdAt])
 }
