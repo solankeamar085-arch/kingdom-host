@@ -65,3 +65,73 @@ export async function GET(_request: Request, context: RouteContext) {
     },
   });
 }
+
+
+const ALLOWED_ACTIONS = new Set(["prepare", "start", "stop", "restart"]);
+
+/**
+ * Stage 1 control-plane endpoint: records an allowlisted request only.
+ * It never dispatches work or executes member code.
+ */
+export async function POST(request: Request, context: RouteContext) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  }
+
+  const { id } = await context.params;
+  if (!id || id.length > 128) {
+    return NextResponse.json({ error: "Invalid deployment ID." }, { status: 400 });
+  }
+
+  const key = request.headers.get("idempotency-key");
+  if (!key || key.length < 8 || key.length > 128) {
+    return NextResponse.json({ error: "A valid Idempotency-Key header is required." }, { status: 400 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
+  if (!body || typeof body !== "object" || !("action" in body) || typeof body.action !== "string" || !ALLOWED_ACTIONS.has(body.action)) {
+    return NextResponse.json({ error: "Action must be prepare, start, stop, or restart." }, { status: 400 });
+  }
+
+  const deployment = await prisma.deployment.findFirst({
+    where: { id, userId: session.user.id },
+    select: { id: true },
+  });
+  if (!deployment) {
+    return NextResponse.json({ error: "Deployment not found." }, { status: 404 });
+  }
+
+  const existing = await prisma.runnerJob.findUnique({ where: { idempotencyKey: key } });
+  if (existing) {
+    if (existing.deploymentId !== id || existing.action !== body.action) {
+      return NextResponse.json({ error: "Idempotency key was already used for a different request." }, { status: 409 });
+    }
+    return NextResponse.json({ job: existing, execution: "not_connected" }, { status: 200 });
+  }
+
+  try {
+    const job = await prisma.runnerJob.create({
+      data: { deploymentId: id, action: body.action, idempotencyKey: key, status: "queued" },
+      select: { id: true, deploymentId: true, action: true, status: true, createdAt: true },
+    });
+    return NextResponse.json({
+      job,
+      execution: "not_connected",
+      message: "Request saved to the queue only. No worker is connected; this action has not been executed.",
+    }, { status: 202 });
+  } catch (error) {
+    // Concurrent retries may race on the unique idempotency key.
+    const raced = await prisma.runnerJob.findUnique({ where: { idempotencyKey: key } });
+    if (raced && raced.deploymentId === id && raced.action === body.action) {
+      return NextResponse.json({ job: raced, execution: "not_connected" }, { status: 200 });
+    }
+    throw error;
+  }
+}
