@@ -1,8 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
+import { checkControlRateLimit } from "@/lib/control-rate-limit";
 
 export async function POST(request: Request) {
+  const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+  const rateLimit = await checkControlRateLimit("register", clientIp);
+  if (!rateLimit.allowed) {
+    return NextResponse.json({ error: "Too many signup attempts. Try again shortly." }, { status: 429, headers: { "Retry-After": String(Math.max(1, Math.ceil((rateLimit.resetAt - Date.now()) / 1000))) } });
+  }
+
   const contentLength = Number(request.headers.get("content-length") ?? "0");
   if (Number.isFinite(contentLength) && contentLength > 8_000) {
     return NextResponse.json({ error: "Request body too large." }, { status: 413 });
