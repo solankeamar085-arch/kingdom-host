@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { validateControlRequestBody } from "@/runtime/control-request-body";
 import { validateSameOrigin } from "@/runtime/same-origin-check";
+import { checkControlRateLimit } from "@/lib/control-rate-limit";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -82,6 +83,11 @@ export async function POST(request: Request, context: RouteContext) {
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  }
+
+  const rateLimit = await checkControlRateLimit(session.user.id, request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null);
+  if (!rateLimit.allowed) {
+    return NextResponse.json({ error: "Too many control requests. Try again shortly." }, { status: 429, headers: { "Retry-After": String(Math.max(1, Math.ceil((rateLimit.resetAt - Date.now()) / 1000))) } });
   }
 
   const { id } = await context.params;
