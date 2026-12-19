@@ -42,3 +42,8 @@ A free website/database tier does not provide a reliable always-on container hos
 ## Archive intake policy (contract only)
 
 `archive-entry-policy.ts` validates pre-parsed archive entry metadata before a future extraction adapter handles it. It rejects traversal/absolute paths, duplicate paths, links and special files, oversized entries/archives, excessive entry counts and suspicious expansion ratios. It does not parse or extract ZIP/TAR data. A hardened archive library must provide trustworthy entry metadata, extraction must remain inside a dedicated sandbox directory, and paths must be revalidated after canonicalization. The policy tests are not proof that a production archive parser or extractor is safe.
+
+
+## Continuous lease guard (helper only)
+
+`run-with-worker-lease.ts` runs an injected async task while a bounded heartbeat loop renews its lease. A rejected heartbeat aborts the task signal and returns a lease-loss result; callers must not acknowledge success after lease loss. The executor must honor cancellation and enforce sandbox termination independently. This helper is not yet wired into the lifecycle coordinator or a real sandbox adapter, and its integration/security behavior still requires CI and operational testing.
