@@ -33,7 +33,7 @@ export default function RegisterPage() {
           Already have an account? <a href="/login" style={{ color: "#a99aff" }}>Login</a>
         </p>
         <p style={{ color: "#68758e", fontSize: "12px", textAlign: "center" }}>
-          Google and GitHub sign-in use Auth.js. OAuth app credentials must be configured in Vercel before sign-in can work. Email/password signup still needs a secure backend and database.
+          GitHub sign-in uses Auth.js. GitHub OAuth credentials must be configured in Vercel. Email/password signup still needs a secure backend and database.
         </p>
       </div>
     </main>
