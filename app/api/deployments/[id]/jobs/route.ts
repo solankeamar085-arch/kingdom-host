@@ -85,7 +85,7 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }
 
-  const rateLimit = await checkControlRateLimit(session.user.id, request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null);
+  // Use stable authenticated identity only until the production proxy IP source is verified.\n  // Do not trust raw X-Forwarded-For values from an incoming request.\n  const rateLimit = await checkControlRateLimit(session.user.id, null);
   if (!rateLimit.allowed) {
     return NextResponse.json({ error: "Too many control requests. Try again shortly." }, { status: 429, headers: { "Retry-After": String(Math.max(1, Math.ceil((rateLimit.resetAt - Date.now()) / 1000))) } });
   }
