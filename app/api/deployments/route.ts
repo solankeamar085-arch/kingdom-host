@@ -6,6 +6,11 @@ import { NextResponse } from "next/server";
 const ALLOWED_RUNTIMES = ["Node.js", "Python", "Discord.js", "Telegram Bot"] as const;
 
 export async function POST(request: Request) {
+  const contentLength = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(contentLength) && contentLength > 10_000) {
+    return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
+  }
+
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
@@ -23,6 +28,9 @@ export async function POST(request: Request) {
   }
 
   const data = body as { name?: unknown; runtime?: unknown; sourceUrl?: unknown; sourceCommitSha?: unknown };
+  if (typeof data.sourceUrl !== "string" || data.sourceUrl.length > 2048 || typeof data.name !== "string" || data.name.length > 100 || typeof data.runtime !== "string" || data.runtime.length > 40 || typeof data.sourceCommitSha !== "string" || data.sourceCommitSha.length > 64) {
+    return NextResponse.json({ error: "One or more deployment fields are missing or too long." }, { status: 400 });
+  }
   const inspectedCommitSha = typeof data.sourceCommitSha === "string" ? data.sourceCommitSha.trim() : "";
   const name = typeof data.name === "string" ? data.name.trim() : "";
   const runtime = typeof data.runtime === "string" ? data.runtime : "";
