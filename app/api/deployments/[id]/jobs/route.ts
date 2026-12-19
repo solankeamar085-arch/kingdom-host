@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { validateControlRequestBody } from "@/runtime/control-request-body";
+import { validateSameOrigin } from "@/runtime/same-origin-check";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -73,6 +74,11 @@ export async function GET(_request: Request, context: RouteContext) {
  * It never dispatches work or executes member code.
  */
 export async function POST(request: Request, context: RouteContext) {
+  const originCheck = validateSameOrigin(request.headers.get("origin"), new URL(request.url).origin);
+  if (!originCheck.ok) {
+    return NextResponse.json({ error: originCheck.error }, { status: originCheck.status });
+  }
+
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
