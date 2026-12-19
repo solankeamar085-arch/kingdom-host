@@ -7,11 +7,12 @@ const file = (path: string, compressedBytes = 100, uncompressedBytes = 500) => (
 
 describe("archive entry policy", () => {
   it("accepts simple relative files and directories", () => {
-    expect(validateArchiveEntries([
+    const result = validateArchiveEntries([
       { path: "project", kind: "directory", compressedBytes: 0, uncompressedBytes: 0 },
       file("project/package.json"),
       file("project/src/index.js"),
-    })).toMatchObject({ ok: true, entries: 3 });
+    ]);
+    expect(result).toMatchObject({ ok: true, entries: 3 });
   });
 
   it("rejects unsafe paths", () => {
