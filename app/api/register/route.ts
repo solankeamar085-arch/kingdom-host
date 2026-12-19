@@ -4,13 +4,7 @@ import bcrypt from "bcryptjs";
 import { checkControlRateLimit } from "@/lib/control-rate-limit";
 
 export async function POST(request: Request) {
-  const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
-  const rateLimit = await checkControlRateLimit("register", clientIp);
-  if (!rateLimit.allowed) {
-    return NextResponse.json({ error: "Too many signup attempts. Try again shortly." }, { status: 429, headers: { "Retry-After": String(Math.max(1, Math.ceil((rateLimit.resetAt - Date.now()) / 1000))) } });
-  }
-
-  const contentLength = Number(request.headers.get("content-length") ?? "0");
+  // IP-based signup throttling is disabled until the trusted proxy source is verified.\n\n  const contentLength = Number(request.headers.get("content-length") ?? "0");
   if (Number.isFinite(contentLength) && contentLength > 8_000) {
     return NextResponse.json({ error: "Request body too large." }, { status: 413 });
   }
@@ -35,6 +29,10 @@ export async function POST(request: Request) {
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
       return NextResponse.json({ error: "Valid email address enter karein." }, { status: 400 });
+    }
+    const rateLimit = await checkControlRateLimit("register:" + email, null);
+    if (!rateLimit.allowed) {
+      return NextResponse.json({ error: "Too many signup attempts for this email. Try again shortly." }, { status: 429, headers: { "Retry-After": String(Math.max(1, Math.ceil((rateLimit.resetAt - Date.now()) / 1000))) } });
     }
     if (password.length < 8 || password.length > 72) {
       return NextResponse.json({ error: "Password 8–72 characters ka hona chahiye." }, { status: 400 });
