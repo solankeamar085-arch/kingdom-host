@@ -1,7 +1,8 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
-import CreateDeploymentForm from "./create-deployment-form";\nimport RunnerQueue from "./runner-queue";
+import CreateDeploymentForm from "./create-deployment-form";
+import RunnerQueue from "./runner-queue";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -80,6 +81,7 @@ export default async function DashboardPage() {
             </div>
           </section>
         )}
+        <RunnerQueue />
       </div>
     </main>
   );
