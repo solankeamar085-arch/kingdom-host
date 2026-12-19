@@ -11,9 +11,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     GitHub({
       clientId: process.env.AUTH_GITHUB_ID!,
       clientSecret: process.env.AUTH_GITHUB_SECRET!,
-      // Permit linking to an existing account only when the OAuth provider
-      // reports the same verified email address.
-      allowDangerousEmailAccountLinking: true,
     }),
     Credentials({
       name: "Email and Password",
