@@ -68,6 +68,11 @@ describe("authorizeWorkerJobScope", () => {
     expect(await authorizeWorkerJobScope(base)).toBe(false);
   });
 
+  it("fails closed when the authorization database lookup throws", async () => {
+    findUnique.mockRejectedValue(new Error("database unavailable"));
+    await expect(authorizeWorkerJobScope(base)).resolves.toBe(false);
+  });
+
   it("rejects deployment/action mismatches and unknown jobs", async () => {
     findUnique.mockResolvedValue({
       id: base.jobId, deploymentId: "deploy_123456", action: "start",
