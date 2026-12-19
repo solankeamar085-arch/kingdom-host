@@ -16,6 +16,9 @@ export default async function DashboardPage() {
   const name = member?.name || session.user.name || "Kingdom Member";
   const email = member?.email || session.user.email || "Email unavailable";
   const deployment = member?.deployment ?? null;
+  const sourceCommitUrl = deployment?.sourceUrl && deployment?.sourceCommitSha
+    ? `${deployment.sourceUrl.replace(/\\.git$/, "")}/commit/${deployment.sourceCommitSha}`
+    : null;
 
   const panelStyle = { border: "1px solid #252d43", borderRadius: 16, padding: 24, background: "#0e1321" };
   const mutedStyle = { color: "#aab4ce" };
@@ -54,7 +57,7 @@ export default async function DashboardPage() {
             <div style={{ border: "1px solid #252d43", borderRadius: 12, padding: 18, marginTop: 16 }}>
               <h3 style={{ margin: "0 0 10px" }}>{deployment.name}</h3>
               <p style={{ ...mutedStyle, margin: "6px 0" }}>Runtime: {deployment.runtime}</p>
-              {deployment.sourceCommitSha && <p style={{ ...mutedStyle, margin: "6px 0" }}>Pinned source commit: <code>{deployment.sourceCommitSha}</code></p>}
+              {deployment.sourceCommitSha && <p style={{ ...mutedStyle, margin: "6px 0" }}>Pinned source commit: {sourceCommitUrl ? <a href={sourceCommitUrl} target="_blank" rel="noreferrer" style={{ color: "#8b9cff", fontFamily: "monospace", overflowWrap: "anywhere" }}>{deployment.sourceCommitSha} ↗</a> : <code>{deployment.sourceCommitSha}</code>}</p>}
               {deployment.sourceUrl && <p style={{ ...mutedStyle, margin: "6px 0" }}>Source: <a href={deployment.sourceUrl} target="_blank" rel="noreferrer" style={{ color: "#8b9cff" }}>{deployment.sourceUrl}</a></p>}
               <p style={{ ...mutedStyle, margin: "6px 0" }}>Record status: {deployment.status}</p>
               <p style={{ ...smallStyle, marginBottom: 0 }}>Deployment saved in the database. This does not mean the bot is running.</p>
