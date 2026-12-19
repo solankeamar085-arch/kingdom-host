@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { readBoundedJson } from "../../../../../runtime/read-bounded-json";
+import { readBoundedBytes, parseBoundedJsonBytes } from "../../../../../runtime/read-bounded-bytes";
 import { validateQueueClaimRequest } from "../../../../../runtime/queue-claim-request";
 import { authenticateWorkerRequest } from "../../../../../runtime/authenticate-worker-request";
 import { createWorkerAuthDependencies } from "../../../../../runtime/worker-auth-dependencies";
@@ -20,18 +20,21 @@ function envelopeFromHeaders(request: Request) {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  // Preserve the exact request bytes for HMAC verification before parsing.
-  const rawBodyPromise = request.clone().text();
-  const parsed = await readBoundedJson(request, MAX_BODY_BYTES);
-  if (!parsed.ok) return Response.json({ error: parsed.error }, { status: parsed.status });
+  // Read once, enforce the actual stream size, and sign/hash the exact bytes.
+  const bounded = await readBoundedBytes(request, MAX_BODY_BYTES);
+  if (!bounded.ok) return Response.json({ error: bounded.error }, { status: bounded.status });
 
-  const claimRequest = validateQueueClaimRequest(parsed.value);
+  const bodySha256 = createHash("sha256").update(bounded.bytes).digest("hex");
+  const parsed = parseBoundedJsonBytes(bounded.bytes);
+  if (parsed === null) {
+    return Response.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
+  const claimRequest = validateQueueClaimRequest(parsed);
   if (!claimRequest.ok) {
     return Response.json({ error: "Invalid claim request." }, { status: 400 });
   }
 
-  const rawBody = await rawBodyPromise;
-  const bodySha256 = createHash("sha256").update(rawBody, "utf8").digest("hex");
   const dependencies = createWorkerAuthDependencies(async (workerId, method, path) => {
     if (path !== ROUTE_PATH || method.toUpperCase() !== "POST") return false;
     return authorizeQueueClaimWorker({ workerId, method, path });
