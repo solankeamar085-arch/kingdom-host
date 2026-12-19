@@ -273,6 +273,7 @@ export default function Home() {
           </span>
         </div>
         <p>Independent hosting platform project.</p>
+        <a href="/status" style={{ color: "#8b9cff" }}>Platform Status ↗</a>
         <span className="footer-copy">© 2026 KINGDOM HOST · Project Preview</span>
       </footer>
     </main>
