@@ -77,20 +77,24 @@ describe("processOneWorkerLifecycle", () => {
     expect(handleMetadata).not.toHaveBeenCalled();
     expect(acknowledge).not.toHaveBeenCalled();
   });
-});
 
-  
   it("aborts injected handler and skips acknowledgement on continuous lease loss", async () => {
     let handlerAborted = false;
     const acknowledge = vi.fn();
+    const renew = vi.fn()
+      .mockResolvedValueOnce({ kind: "renewed", leaseUntil: job.leaseUntil })
+      .mockResolvedValueOnce({ kind: "rejected", reason: "stale_lease" });
     const result = await processOneWorkerLifecycle({
       config,
       dependencies: {
         claim: vi.fn().mockResolvedValue({ kind: "claimed_metadata_only", job, remainingLeaseMs: 30000 }),
         heartbeat: heartbeat(),
         heartbeatLoop: {
-          renew: vi.fn().mockResolvedValue({ kind: "rejected", reason: "stale_lease" }),
-          sleep: async () => {},
+          renew,
+          sleep: async (ms, signal) => new Promise<void>((resolve, reject) => {
+            const timer = setTimeout(resolve, ms);
+            signal?.addEventListener("abort", () => { clearTimeout(timer); reject(new Error("aborted")); }, { once: true });
+          }),
         },
         handleMetadata: vi.fn((_job, signal) => new Promise((resolve) => {
           signal.addEventListener("abort", () => {
@@ -105,3 +109,4 @@ describe("processOneWorkerLifecycle", () => {
     expect(acknowledge).not.toHaveBeenCalled();
     expect(result).toEqual({ kind: "lease_lost", jobId: job.id, reason: "stale_lease" });
   });
+});
