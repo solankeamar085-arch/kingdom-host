@@ -2,16 +2,17 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { checkControlRateLimit } from "@/lib/control-rate-limit";
+import { readBoundedJson } from "@/runtime/read-bounded-json";
 
 export async function POST(request: Request) {
   // IP-based signup throttling is disabled until the trusted proxy source is verified.
-  const contentLength = Number(request.headers.get("content-length") ?? "0");
-  if (Number.isFinite(contentLength) && contentLength > 8_000) {
-    return NextResponse.json({ error: "Request body too large." }, { status: 413 });
+  const parsed = await readBoundedJson(request, 8_000);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: parsed.status });
   }
 
   try {
-    const body: unknown = await request.json();
+    const body: unknown = parsed.value;
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return NextResponse.json({ error: "Invalid registration details." }, { status: 400 });
     }
