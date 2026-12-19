@@ -1,10 +1,11 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { readBoundedJson } from "../../../../../runtime/read-bounded-json";
+import { validateQueueClaimRequest } from "../../../../../runtime/queue-claim-request";
 import { authenticateWorkerRequest } from "../../../../../runtime/authenticate-worker-request";
 import { createWorkerAuthDependencies } from "../../../../../runtime/worker-auth-dependencies";
-import { authorizeWorkerJobScope } from "../../../../../runtime/authorize-worker-job-scope";
-import { claimRunnerJobAtomically } from "../../../../../runtime/atomic-worker-claim";
+import { authorizeQueueClaimWorker } from "../../../../../runtime/authorize-queue-claim-worker";
+import { claimNextRunnerJob } from "../../../../../runtime/claim-next-runner-job";
 
 const ROUTE_PATH = "/internal/worker/claim";
 const MAX_BODY_BYTES = 4096;
@@ -19,43 +20,37 @@ function envelopeFromHeaders(request: Request) {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  // Preserve the exact request bytes for HMAC verification before parsing.
   const rawBodyPromise = request.clone().text();
   const parsed = await readBoundedJson(request, MAX_BODY_BYTES);
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: parsed.status });
-  if (!parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
-    return Response.json({ error: "Invalid worker request." }, { status: 400 });
-  }
-  const body = parsed.value as Record<string, unknown>;
-  if (Object.keys(body).some((key) => !["jobId", "leaseSeconds"].includes(key)) ||
-      typeof body.jobId !== "string" ||
-      !Number.isSafeInteger(body.leaseSeconds) ||
-      (body.leaseSeconds as number) < 15 ||
-      (body.leaseSeconds as number) > 120) {
+
+  const claimRequest = validateQueueClaimRequest(parsed.value);
+  if (!claimRequest.ok) {
     return Response.json({ error: "Invalid claim request." }, { status: 400 });
   }
 
-  // Worker clients must sign the exact UTF-8 JSON bytes they send as the body.
-  // This route uses the parsed canonical body only to authorize job scope;
-  // MAC verification hashes the original body via a clone before parsing.
   const rawBody = await rawBodyPromise;
   const bodySha256 = createHash("sha256").update(rawBody, "utf8").digest("hex");
   const dependencies = createWorkerAuthDependencies(async (workerId, method, path) => {
     if (path !== ROUTE_PATH || method.toUpperCase() !== "POST") return false;
-    return authorizeWorkerJobScope({ workerId, method, path, jobId: body.jobId as string });
+    return authorizeQueueClaimWorker({ workerId, method, path });
   });
+
   const auth = await authenticateWorkerRequest({
     envelope: envelopeFromHeaders(request),
     method: "POST",
     path: ROUTE_PATH,
     bodySha256,
   }, dependencies);
-  if (!auth.authenticated) return Response.json({ error: "Worker authentication denied." }, { status: 401 });
+  if (!auth.authenticated) {
+    return Response.json({ error: "Worker authentication denied." }, { status: 401 });
+  }
 
-  const result = await claimRunnerJobAtomically({
-    jobId: body.jobId as string,
+  const result = await claimNextRunnerJob({
     authenticatedWorkerId: auth.workerId,
-    leaseSeconds: body.leaseSeconds as number,
+    leaseSeconds: claimRequest.value.leaseSeconds,
   });
-  if (!result.ok) return Response.json({ error: "Job not claimable." }, { status: 409 });
+  if (!result.ok) return Response.json({ error: "No job currently claimable." }, { status: 409 });
   return Response.json({ job: result.job }, { status: 200 });
 }
