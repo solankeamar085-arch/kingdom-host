@@ -4,6 +4,7 @@ import Credentials from "next-auth/providers/credentials";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
+import { checkControlRateLimit } from "@/lib/control-rate-limit";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
@@ -22,6 +23,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const email = String(credentials?.email ?? "").trim().toLowerCase();
         const password = String(credentials?.password ?? "");
         if (!email || !password) return null;
+        const rateLimit = await checkControlRateLimit("login:" + email, null);
+        if (!rateLimit.allowed) return null;
         const user = await prisma.user.findUnique({ where: { email } });
         if (!user?.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) return null;
         return { id: user.id, name: user.name, email: user.email };
