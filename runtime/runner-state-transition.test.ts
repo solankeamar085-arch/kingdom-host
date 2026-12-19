@@ -41,3 +41,38 @@ describe("runner state transition policy", () => {
     expect(validateRunnerStateTransition("running", "running")).toEqual({ valid: true });
   });
 });
+
+
+describe("runner transition table exhaustiveness", () => {
+  const allowed: Record<string, string[]> = {
+    queued: ["preparing", "failed", "cancelled"],
+    preparing: ["ready", "failed", "cancelled"],
+    ready: ["starting", "failed", "cancelled"],
+    starting: ["running", "failed"],
+    running: ["stopping", "failed"],
+    stopping: ["stopped", "failed"],
+    stopped: ["starting", "cancelled"],
+    failed: ["queued", "cancelled"],
+    cancelled: [],
+  };
+  const states = Object.keys(allowed);
+
+  it("accepts every explicitly allowed transition and same-state acknowledgment", () => {
+    for (const from of states) {
+      expect(validateRunnerStateTransition(from, from)).toEqual({ valid: true });
+      for (const to of allowed[from]) {
+        expect(validateRunnerStateTransition(from, to)).toEqual({ valid: true });
+      }
+    }
+  });
+
+  it("rejects every transition not explicitly present in the policy table", () => {
+    for (const from of states) {
+      for (const to of states) {
+        if (from !== to && !allowed[from].includes(to)) {
+          expect(validateRunnerStateTransition(from, to).valid).toBe(false);
+        }
+      }
+    }
+  });
+});
