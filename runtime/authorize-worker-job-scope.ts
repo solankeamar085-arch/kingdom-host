@@ -39,28 +39,34 @@ export async function authorizeWorkerJobScope(input: WorkerScopeRequest): Promis
   if (input.deploymentId && !/^[a-zA-Z0-9_-]{8,100}$/.test(input.deploymentId)) return false;
   if (input.action && !ACTIONS.has(input.action)) return false;
 
-  const job = await prisma.runnerJob.findUnique({
-    where: { id: input.jobId },
-    select: {
-      id: true,
-      deploymentId: true,
-      action: true,
-      status: true,
-      leaseWorkerId: true,
-      leaseUntil: true,
-    },
-  });
-  if (!job || job.leaseWorkerId !== input.workerId || !job.leaseUntil || job.leaseUntil <= new Date()) {
+  try {
+    const job = await prisma.runnerJob.findUnique({
+      where: { id: input.jobId },
+      select: {
+        id: true,
+        deploymentId: true,
+        action: true,
+        status: true,
+        leaseWorkerId: true,
+        leaseUntil: true,
+      },
+    });
+    if (!job || job.leaseWorkerId !== input.workerId || !job.leaseUntil || job.leaseUntil <= new Date()) {
+      return false;
+    }
+    if (input.deploymentId && input.deploymentId !== job.deploymentId) return false;
+    if (input.action && input.action !== job.action) return false;
+
+    if (input.path === "/internal/worker/heartbeat") {
+      return ["preparing", "ready", "starting", "running", "stopping"].includes(job.status);
+    }
+    if (input.path === "/internal/worker/ack") {
+      return ["ready", "running", "stopped", "failed"].includes(job.status);
+    }
+    return false;
+  } catch {
+    // Database outages must deny worker scope rather than bubbling into a
+    // permissive fallback or making authorization appear successful.
     return false;
   }
-  if (input.deploymentId && input.deploymentId !== job.deploymentId) return false;
-  if (input.action && input.action !== job.action) return false;
-
-  if (input.path === "/internal/worker/heartbeat") {
-    return ["preparing", "ready", "starting", "running", "stopping"].includes(job.status);
-  }
-  if (input.path === "/internal/worker/ack") {
-    return ["ready", "running", "stopped", "failed"].includes(job.status);
-  }
-  return false;
 }
