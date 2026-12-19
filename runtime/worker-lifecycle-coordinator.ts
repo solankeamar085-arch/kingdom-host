@@ -53,6 +53,14 @@ export async function processOneWorkerLifecycle(input: {
   const heartbeatDependencies: WorkerLeaseHeartbeatDependencies = {
     ...dependencies.heartbeatLoop,
     renew: dependencies.heartbeatLoop.renew ?? (async () => dependencies.heartbeat(input.config, claim.job)),
+    sleep: dependencies.heartbeatLoop.sleep ?? ((milliseconds, signal) => new Promise((resolve, reject) => {
+      if (signal?.aborted) return reject(new Error("Heartbeat loop aborted."));
+      const timer = setTimeout(resolve, milliseconds);
+      signal?.addEventListener("abort", () => {
+        clearTimeout(timer);
+        reject(new Error("Heartbeat loop aborted."));
+      }, { once: true });
+    })),
   };
 
   let outcome: LeaseGuardedExecutionResult<Awaited<ReturnType<WorkerLifecycleDependencies["handleMetadata"]>>>;
