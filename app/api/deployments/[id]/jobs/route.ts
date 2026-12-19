@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { checkControlRateLimit } from "@/lib/control-rate-limit";
 import { NextResponse } from "next/server";
 import { validateControlRequestBody } from "@/runtime/control-request-body";
 import { validateSameOrigin } from "@/runtime/same-origin-check";
@@ -67,7 +68,6 @@ export async function GET(_request: Request, context: RouteContext) {
     },
   });
 }
-
 
 /**
  * Stage 1 control-plane endpoint: records an allowlisted request only.
