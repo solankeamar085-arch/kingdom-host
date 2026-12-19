@@ -37,7 +37,11 @@ describe("authorizeQueueClaimWorker", () => {
     await expect(authorizeQueueClaimWorker({
       workerId: "KINGDOM_WORKER_01", method: "POST", path: "/internal/worker/claim",
     })).resolves.toBe(false);
-    mocks.findUnique.mockRejectedValue(new Error("database unavailable"));
+    // A synchronous mock throw exercises the same try/await/catch fail-closed path
+    // without Vitest reporting an unhandled rejected mock promise.
+    mocks.findUnique.mockImplementationOnce(() => {
+      throw new Error("database unavailable");
+    });
     await expect(authorizeQueueClaimWorker({
       workerId: "KINGDOM_WORKER_01", method: "POST", path: "/internal/worker/claim",
     })).resolves.toBe(false);
