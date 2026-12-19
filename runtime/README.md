@@ -37,3 +37,8 @@ Do not expose a working Start/Stop button or accept bot tokens until the worker,
 ## Zero-cost constraint
 
 A free website/database tier does not provide a reliable always-on container host. The worker needs real compute and storage; until a suitable host is provisioned and verified, keep the dashboard honest and runtime disabled.
+
+
+## Archive intake policy (contract only)
+
+`archive-entry-policy.ts` validates pre-parsed archive entry metadata before a future extraction adapter handles it. It rejects traversal/absolute paths, duplicate paths, links and special files, oversized entries/archives, excessive entry counts and suspicious expansion ratios. It does not parse or extract ZIP/TAR data. A hardened archive library must provide trustworthy entry metadata, extraction must remain inside a dedicated sandbox directory, and paths must be revalidated after canonicalization. The policy tests are not proof that a production archive parser or extractor is safe.
