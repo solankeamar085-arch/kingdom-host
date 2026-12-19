@@ -24,5 +24,7 @@ jobs:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/kingdom_host
       - name: Run ESLint
         run: npm run lint
+      - name: Run runner protocol and mock lifecycle tests
+        run: npm run test:runner
       - name: Type-check TypeScript
         run: npx tsc --noEmit
