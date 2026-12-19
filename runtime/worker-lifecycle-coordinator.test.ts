@@ -22,7 +22,7 @@ describe("processOneWorkerLifecycle", () => {
     const result = await processOneWorkerLifecycle({
       config, dependencies: {
         claim: vi.fn().mockResolvedValue({ kind: "empty" }),
-        handleMetadata, acknowledge,
+        handleMetadata, acknowledge, heartbeat: vi.fn(),
       },
     });
     expect(result).toEqual({ kind: "empty_queue" });
@@ -62,3 +62,18 @@ describe("processOneWorkerLifecycle", () => {
     expect(result).toEqual({ kind: "ack_rejected", jobId: job.id, reason: "stale_or_rejected" });
   });
 });
+
+  it("does not invoke handler or ack after heartbeat lease loss", async () => {
+    const handleMetadata = vi.fn();
+    const acknowledge = vi.fn();
+    const result = await processOneWorkerLifecycle({
+      config, dependencies: {
+        claim: vi.fn().mockResolvedValue({ kind: "claimed_metadata_only", job, remainingLeaseMs: 30000 }),
+        heartbeat: vi.fn().mockResolvedValue({ kind: "rejected", reason: "stale_lease" }),
+        handleMetadata, acknowledge,
+      },
+    });
+    expect(result).toEqual({ kind: "lease_lost", jobId: job.id, reason: "stale_lease" });
+    expect(handleMetadata).not.toHaveBeenCalled();
+    expect(acknowledge).not.toHaveBeenCalled();
+  });
