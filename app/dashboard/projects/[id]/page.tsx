@@ -20,7 +20,7 @@ export default async function ProjectDetailsPage({ params }: { params: Promise<{
   const panel = { border: "1px solid #252d43", borderRadius: 16, padding: 22, background: "#0e1321" };
   const muted = { color: "#aab4ce" };
   const sourceCommitUrl = project.sourceUrl && project.sourceCommitSha
-    ? `${project.sourceUrl.replace(/\\.git$/, "")}/commit/${project.sourceCommitSha}`
+    ? `${project.sourceUrl.replace(/\.git$/, "")}/commit/${project.sourceCommitSha}`
     : null;
 
   return (
