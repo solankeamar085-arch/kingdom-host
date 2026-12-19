@@ -1,29 +1,24 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { inspectPublicGitHubRepository, normalizePublicGitHubUrl } from "@/lib/github-source";
+import { readBoundedJson } from "@/runtime/read-bounded-json";
 import { NextResponse } from "next/server";
 
 const ALLOWED_RUNTIMES = ["Node.js", "Python", "Discord.js", "Telegram Bot"] as const;
 
 export async function POST(request: Request) {
-  const contentLength = Number(request.headers.get("content-length") ?? "0");
-  if (Number.isFinite(contentLength) && contentLength > 10_000) {
-    return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
-  }
-
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  const parsed = await readBoundedJson(request, 10_000);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: parsed.status });
   }
+  const body: unknown = parsed.value;
 
-  if (!body || typeof body !== "object") {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
     return NextResponse.json({ error: "Invalid deployment details." }, { status: 400 });
   }
 
@@ -31,10 +26,10 @@ export async function POST(request: Request) {
   if (typeof data.sourceUrl !== "string" || data.sourceUrl.length > 2048 || typeof data.name !== "string" || data.name.length > 100 || typeof data.runtime !== "string" || data.runtime.length > 40 || typeof data.sourceCommitSha !== "string" || data.sourceCommitSha.length > 64) {
     return NextResponse.json({ error: "One or more deployment fields are missing or too long." }, { status: 400 });
   }
-  const inspectedCommitSha = typeof data.sourceCommitSha === "string" ? data.sourceCommitSha.trim() : "";
-  const name = typeof data.name === "string" ? data.name.trim() : "";
-  const runtime = typeof data.runtime === "string" ? data.runtime : "";
-  const sourceUrl = typeof data.sourceUrl === "string" ? data.sourceUrl.trim() : "";
+  const inspectedCommitSha = data.sourceCommitSha.trim();
+  const name = data.name.trim();
+  const runtime = data.runtime;
+  const sourceUrl = data.sourceUrl.trim();
 
   let normalizedSourceUrl = "";
   try {
