@@ -37,7 +37,9 @@ describe("authorizeQueueClaimWorker", () => {
     await expect(authorizeQueueClaimWorker({
       workerId: "KINGDOM_WORKER_01", method: "POST", path: "/internal/worker/claim",
     })).resolves.toBe(false);
-    mocks.findUnique.mockRejectedValue(new Error("database unavailable"));
+    mocks.findUnique.mockImplementation(async () => {
+      throw new Error("database unavailable");
+    });
     await expect(authorizeQueueClaimWorker({
       workerId: "KINGDOM_WORKER_01", method: "POST", path: "/internal/worker/claim",
     })).resolves.toBe(false);
