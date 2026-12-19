@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const queryRaw = vi.fn();
+const { queryRaw } = vi.hoisted(() => ({ queryRaw: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("../lib/prisma", () => ({ prisma: { $queryRaw: queryRaw } }));
 vi.mock("@prisma/client", () => ({
