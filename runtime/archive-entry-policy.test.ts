@@ -14,11 +14,11 @@ describe("archive entry policy", () => {
     })).toMatchObject({ ok: true, entries: 3 });
   });
 
-  it.each(["../secret", "project/../../escape", "/etc/passwd", "C:/windows/file", "project\\evil", "project//file", "project/./file"])(
-    "rejects unsafe path %s", (path) => {
+  it("rejects unsafe paths", () => {
+    for (const path of ["../secret", "project/../../escape", "/etc/passwd", "C:/windows/file", "project\\\\evil", "project//file", "project/./file"]) {
       expect(validateArchiveEntries([file(path)])).toEqual({ ok: false, reason: "unsafe_path" });
-    },
-  );
+    }
+  });
 
   it("rejects symlinks, hardlinks, and special entries", () => {
     for (const kind of ["symlink", "hardlink", "device", "fifo", "socket"]) {
