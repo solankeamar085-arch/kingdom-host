@@ -104,3 +104,13 @@ model RunnerJob {
   @@index([status, availableAt])
   @@index([deploymentId, createdAt])
 }
+
+
+model ApiRateLimitBucket {
+  id          String   @id
+  count       Int      @default(0)
+  windowStart DateTime
+  expiresAt   DateTime
+
+  @@index([expiresAt])
+}
